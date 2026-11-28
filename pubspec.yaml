@@ -17,11 +17,19 @@ dependencies:
   shared_preferences: ^2.5.6
   solar_icons: ^0.2.0
   image_picker: ^1.2.4
+  dio: ^5.11.1
+  retrofit: ^4.10.0
+  get_it: ^9.3.0
+  flutter_secure_storage: ^11.2.0
+  connectivity_plus: ^7.3.2
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  build_runner: ^2.15.1
+  retrofit_generator: ^10.3.3
 
 flutter:
   uses-material-design: true
