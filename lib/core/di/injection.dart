@@ -7,6 +7,7 @@ import '../network/dio_factory.dart';
 import '../network/network_info.dart';
 import '../storage/secure_storage_service.dart';
 import 'auth_di.dart';
+import 'products_di.dart';
 
 final GetIt getIt = GetIt.instance;
 
@@ -26,4 +27,5 @@ Future<void> setupDependencies() async {
   );
 
   registerAuthDependencies(getIt);
+  registerProductsDependencies(getIt);
 }

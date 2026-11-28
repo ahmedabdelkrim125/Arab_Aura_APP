@@ -8,7 +8,11 @@ import '../../feats/auth/login/login_screen.dart';
 import '../../feats/auth/role_selection/widgets/role_selection_screen.dart';
 import '../../feats/auth/signup/courier_signup_screen.dart';
 import '../../feats/auth/signup/merchant_signup_screen.dart';
+import '../../feats/home/shell/role_shell.dart';
+import '../../feats/home/shell/role_tabs.dart';
 import '../../feats/onboarding/onboarding_page.dart';
+import '../../feats/products/data/models/product_model.dart';
+import '../../feats/products/details/product_details_page.dart';
 import '../../feats/splash/splash_page.dart';
 
 class AppRouter {
@@ -28,6 +32,18 @@ class AppRouter {
         return _slideFade(_authScope(const MerchantSignupScreen()), settings);
       case AppRoutes.courierSignup:
         return _slideFade(_authScope(const CourierSignupScreen()), settings);
+      case AppRoutes.customerHome:
+        return _fade(RoleShell(tabs: RoleTabs.customer()), settings);
+      case AppRoutes.merchantHome:
+        return _fade(RoleShell(tabs: RoleTabs.merchant()), settings);
+      case AppRoutes.courierHome:
+        return _fade(RoleShell(tabs: RoleTabs.courier()), settings);
+      case AppRoutes.productDetails:
+        final product = settings.arguments;
+        if (product is ProductModel) {
+          return _hero(ProductDetailsPage(product: product), settings);
+        }
+        return _fade(const SplashPage(), settings);
       case AppRoutes.splash:
       default:
         return _fade(const SplashPage(), settings);
@@ -48,6 +64,21 @@ class AppRouter {
       pageBuilder: (context, animation, secondaryAnimation) => page,
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         return FadeTransition(opacity: animation, child: child);
+      },
+    );
+  }
+
+  static PageRoute<dynamic> _hero(Widget page, RouteSettings settings) {
+    return PageRouteBuilder<dynamic>(
+      settings: settings,
+      transitionDuration: const Duration(milliseconds: 500),
+      reverseTransitionDuration: const Duration(milliseconds: 420),
+      pageBuilder: (context, animation, secondaryAnimation) => page,
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        return FadeTransition(
+          opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+          child: child,
+        );
       },
     );
   }

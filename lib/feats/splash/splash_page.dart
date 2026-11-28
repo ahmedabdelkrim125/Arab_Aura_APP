@@ -1,7 +1,9 @@
 import 'package:arab_ora_app/feats/splash/splash_animations.dart';
 import 'package:flutter/material.dart';
+import 'package:arab_ora_app/core/di/injection.dart';
 import 'package:arab_ora_app/core/routing/app_routes.dart';
 import 'package:arab_ora_app/core/utils/responsive_extension.dart';
+import '../auth/data/repo/auth_repo.dart';
 import 'widgets/animated_logo.dart';
 import 'widgets/animated_wordmark.dart';
 import 'widgets/shimmer_sweep.dart';
@@ -32,7 +34,12 @@ class _SplashPageState extends State<SplashPage>
   Future<void> _goNext() async {
     await Future.delayed(const Duration(milliseconds: 500));
     if (!mounted) return;
-    Navigator.of(context).pushReplacementNamed(AppRoutes.onboarding);
+    final user = await getIt<AuthRepo>().getSavedUser();
+    if (!mounted) return;
+    final route = user == null
+        ? AppRoutes.onboarding
+        : AppRoutes.homeForRole(user.role);
+    Navigator.of(context).pushReplacementNamed(route);
   }
 
   @override

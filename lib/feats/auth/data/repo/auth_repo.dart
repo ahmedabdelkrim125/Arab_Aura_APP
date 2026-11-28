@@ -26,5 +26,7 @@ abstract interface class AuthRepo {
 
   Future<bool> hasSession();
 
+  Future<UserModel?> getSavedUser();
+
   Future<void> logout();
 }

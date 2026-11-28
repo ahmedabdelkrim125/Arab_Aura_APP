@@ -14,6 +14,7 @@ class ApiEndpoints {
 
   static const String products = '/products';
   static const String productDetails = '/products/{id}';
+  static const String productCategories = '/products/categories';
 
   static const String orders = '/orders';
   static const String myOrders = '/orders/my-orders';
