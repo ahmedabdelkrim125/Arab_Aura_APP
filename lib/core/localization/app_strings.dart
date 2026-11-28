@@ -158,6 +158,70 @@ class AppStrings {
   );
   String get passwordsMismatch =>
       _t('كلمتا المرور غير متطابقتين', 'Passwords do not match');
+  String get snackErrorTitle => _t('حدث خطأ', 'Something went wrong');
+  String get snackNoInternetTitle => _t('لا يوجد اتصال', 'No connection');
+  String get snackSlowTitle => _t('الاتصال بطيء', 'Slow connection');
+
+  String get loginSuccessTitle => _t('تم تسجيل الدخول', 'Signed in');
+  String get registerSuccessTitle => _t('تم إنشاء الحساب', 'Account created');
+  String welcomeBackUser(String name) => name.isEmpty
+      ? _t('أهلاً بعودتك', 'Welcome back')
+      : _t('أهلاً بعودتك يا $name', 'Welcome back, $name');
+  String welcomeNewUser(String name) => name.isEmpty
+      ? _t('مرحباً بك في عرب أورا', 'Welcome to Arab Aura')
+      : _t('مرحباً بك في عرب أورا يا $name', 'Welcome to Arab Aura, $name');
+
+  String get errorNoInternet => _t(
+    'تأكد من اتصالك بالإنترنت وحاول مرة أخرى',
+    'Check your internet connection and try again',
+  );
+  String get errorTimeout => _t(
+    'الاتصال بطيء والخادم لم يرد في الوقت المناسب، حاول مرة أخرى',
+    'The connection is slow and the server did not respond in time. Please try again',
+  );
+  String get errorBadRequest => _t(
+    'راجع البيانات المدخلة وحاول مرة أخرى',
+    'Please check your details and try again',
+  );
+  String get errorUnauthorized => _t(
+    'تعذر التحقق من بياناتك، راجعها وحاول مرة أخرى',
+    'Authentication failed. Check your credentials and try again',
+  );
+  String get errorForbidden => _t(
+    'ليس لديك صلاحية لتنفيذ هذا الإجراء',
+    'You are not allowed to do this',
+  );
+  String get errorNotFound =>
+      _t('لم يتم العثور على المطلوب', 'The requested item was not found');
+  String get errorConflict =>
+      _t('هذا الحساب مسجل بالفعل', 'This account already exists');
+  String get errorTooManyRequests => _t(
+    'محاولات كثيرة، انتظر قليلاً ثم حاول مرة أخرى',
+    'Too many attempts. Please wait a moment and try again',
+  );
+  String get errorServer => _t(
+    'حدثت مشكلة في الخادم، حاول لاحقاً',
+    'A server problem occurred. Please try again later',
+  );
+  String get errorBadCertificate => _t(
+    'تعذر تأمين الاتصال بالخادم، لن نكمل لحماية بياناتك',
+    'We could not secure the connection, so we stopped to protect your data',
+  );
+  String get errorCancelled =>
+      _t('تم إلغاء الطلب', 'The request was cancelled');
+  String get errorParsing => _t(
+    'استلمنا رداً غير متوقع من الخادم',
+    'We received an unexpected response from the server',
+  );
+  String get errorStorage => _t(
+    'تعذر حفظ جلسة الدخول بشكل آمن على جهازك',
+    'We could not securely save your session on this device',
+  );
+  String get errorUnknown => _t(
+    'حدث خطأ غير متوقع، حاول مرة أخرى',
+    'An unexpected error occurred. Please try again',
+  );
+
   String get termsRequired => _t(
     'يجب الموافقة على الشروط للمتابعة',
     'You must accept the terms to continue',

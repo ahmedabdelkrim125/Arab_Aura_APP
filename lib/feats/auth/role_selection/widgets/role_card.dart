@@ -4,7 +4,7 @@ import 'package:arab_ora_app/core/localization/app_strings.dart';
 import 'package:arab_ora_app/core/theme/app_palette.dart';
 import 'package:arab_ora_app/core/utils/responsive_extension.dart';
 import '../../../../core/const/app_text_styles.dart';
-import '../../models/user_role.dart';
+import '../../data/models/user_role.dart';
 
 class RoleCard extends StatelessWidget {
   final UserRole role;

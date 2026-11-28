@@ -6,7 +6,7 @@ import 'package:arab_ora_app/core/routing/app_routes.dart';
 import 'package:arab_ora_app/core/utils/responsive_extension.dart';
 import 'package:arab_ora_app/core/widgets/app_button.dart';
 import 'package:arab_ora_app/core/widgets/fade_slide_in.dart';
-import '../../models/user_role.dart';
+import '../../data/models/user_role.dart';
 import '../../widgets/auth_footer_link.dart';
 import '../../widgets/auth_header.dart';
 import '../../widgets/auth_scaffold.dart';

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:arab_ora_app/core/localization/app_strings.dart';
 import 'package:arab_ora_app/core/routing/app_routes.dart';
 import 'package:arab_ora_app/core/theme/app_palette.dart';
-import '../../../core/const/app_colors.dart';
-import '../../../core/const/app_images.dart';
+import '../../../../core/const/app_colors.dart';
+import '../../../../core/const/app_images.dart';
 
 enum UserRole {
   merchant(
