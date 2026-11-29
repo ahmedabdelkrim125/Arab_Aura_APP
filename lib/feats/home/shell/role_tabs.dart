@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:solar_icons/solar_icons.dart';
 import 'package:arab_ora_app/core/localization/app_strings.dart';
+import '../../explore/explore_page.dart';
 import '../pages/customer_home_page.dart';
 import '../pages/profile_page.dart';
 import '../pages/tab_placeholder_page.dart';
@@ -20,6 +21,7 @@ class RoleTabs {
       SolarIconsOutline.magnifier,
       SolarIconsBold.magnifier,
       (s) => s.navExplore,
+      page: (_) => const ExplorePage(),
     ),
     _tab(
       SolarIconsOutline.cartLarge2,

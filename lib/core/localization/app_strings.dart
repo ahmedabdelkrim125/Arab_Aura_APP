@@ -283,6 +283,15 @@ class AppStrings {
   String get lightMode => _t('الوضع الفاتح', 'Light mode');
   String get languageLabel => _t('اللغة', 'Language');
 
+  String get exploreSearchHint =>
+      _t('ابحث عن قميص، جاكيت، براند...', 'Search shirts, jackets, brands...');
+  String get recentSearches => _t('عمليات البحث الأخيرة', 'Recent searches');
+  String get clearAll => _t('مسح الكل', 'Clear all');
+  String get clearSearch => _t('مسح البحث', 'Clear search');
+  String get browseAllProducts => _t('تصفّح كل المنتجات', 'Browse all products');
+  String searchResultsFor(String query) =>
+      _t('نتائج البحث عن «$query»', 'Results for "$query"');
+
   String get errorNoInternet => _t(
     'تأكد من اتصالك بالإنترنت وحاول مرة أخرى',
     'Check your internet connection and try again',

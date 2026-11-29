@@ -9,10 +9,12 @@ import '../../products/data/logic/products_state.dart';
 import '../../products/widgets/category_tabs.dart';
 import '../../products/widgets/product_card.dart';
 import '../../products/widgets/product_card_skeleton.dart';
-import '../../products/widgets/product_search_field.dart';
 import '../../products/widgets/products_empty_view.dart';
 import '../../products/widgets/products_error_view.dart';
+import '../../explore/explore_intent.dart';
+import '../../explore/widgets/search_launcher.dart';
 import '../shell/home_colors.dart';
+import '../shell/shell_scope.dart';
 import '../widgets/home_header.dart';
 
 class CustomerHomePage extends StatelessWidget {
@@ -55,6 +57,11 @@ class _CustomerHomeViewState extends State<_CustomerHomeView> {
   void dispose() {
     _scroll.dispose();
     super.dispose();
+  }
+
+  void _openExplore(BuildContext context) {
+    ShellScope.maybeOf(context)?.selectTab(customerExploreTab);
+    getIt<ExploreIntent>().requestFocus();
   }
 
   SliverGridDelegate get _gridDelegate {
@@ -141,7 +148,7 @@ class _CustomerHomeViewState extends State<_CustomerHomeView> {
             SliverPadding(
               padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 16.h),
               sliver: SliverToBoxAdapter(
-                child: ProductSearchField(onSearch: cubit.search),
+                child: SearchLauncher(onTap: () => _openExplore(context)),
               ),
             ),
             SliverPersistentHeader(
