@@ -6,6 +6,7 @@ import 'package:arab_ora_app/core/theme/app_palette.dart';
 import 'package:arab_ora_app/core/utils/responsive_extension.dart';
 import 'home_colors.dart';
 import 'nav_tab.dart';
+import 'shell_scope.dart';
 
 class RoleShell extends StatefulWidget {
   final List<NavTab> tabs;
@@ -22,6 +23,7 @@ class _RoleShellState extends State<RoleShell> {
 
   void _select(int index) {
     if (index == _index) return;
+    FocusManager.instance.primaryFocus?.unfocus();
     HapticFeedback.selectionClick();
     setState(() {
       _index = index;
@@ -31,23 +33,29 @@ class _RoleShellState extends State<RoleShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: _index,
-        children: [
-          for (var i = 0; i < widget.tabs.length; i++)
-            _visited.contains(i)
-                ? _TabTransition(
-                    active: i == _index,
-                    child: Builder(builder: widget.tabs[i].page),
-                  )
-                : const SizedBox.shrink(),
-        ],
-      ),
-      bottomNavigationBar: _BottomBar(
-        tabs: widget.tabs,
-        current: _index,
-        onTap: _select,
+    return ShellScope(
+      selectTab: _select,
+      child: Scaffold(
+        // Tabs like Explore manage the keyboard themselves; resizing here would
+        // push the bottom bar above the keyboard.
+        resizeToAvoidBottomInset: false,
+        body: IndexedStack(
+          index: _index,
+          children: [
+            for (var i = 0; i < widget.tabs.length; i++)
+              _visited.contains(i)
+                  ? _TabTransition(
+                      active: i == _index,
+                      child: Builder(builder: widget.tabs[i].page),
+                    )
+                  : const SizedBox.shrink(),
+          ],
+        ),
+        bottomNavigationBar: _BottomBar(
+          tabs: widget.tabs,
+          current: _index,
+          onTap: _select,
+        ),
       ),
     );
   }

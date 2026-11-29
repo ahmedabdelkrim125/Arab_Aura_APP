@@ -217,6 +217,81 @@ class AppStrings {
   String get productDetailsFailed =>
       _t('تعذر تحميل باقي التفاصيل', "Couldn't load more details");
 
+  String get total => _t('الإجمالي', 'Total');
+  String get buyNow => _t('اشتري الآن', 'Buy now');
+  String get quantity => _t('الكمية', 'Quantity');
+  String get sizeLabel => _t('المقاس', 'Size');
+  String get colorLabel => _t('اللون', 'Color');
+  String get selectionRequiredTitle =>
+      _t('أكمل اختيارك', 'Complete your selection');
+  String get selectSizeFirst =>
+      _t('اختر المقاس أولاً', 'Please select a size first');
+  String get selectColorFirst =>
+      _t('اختر اللون أولاً', 'Please select a color first');
+
+  String get checkoutTitle => _t('إتمام الشراء', 'Checkout');
+  String get stepReview => _t('المراجعة', 'Review');
+  String get stepAddress => _t('العنوان', 'Address');
+  String get stepShipping => _t('الشحن', 'Shipping');
+  String get stepConfirm => _t('التأكيد', 'Confirm');
+  String get continueLabel => _t('متابعة', 'Continue');
+  String get confirmOrder => _t('تأكيد الطلب', 'Place order');
+  String get edit => _t('تعديل', 'Edit');
+
+  String get reviewOrderTitle => _t('راجع طلبك', 'Review your order');
+  String get shippingAddressTitle => _t('عنوان الشحن', 'Shipping address');
+  String get governorate => _t('المحافظة', 'Governorate');
+  String get selectGovernorate => _t('اختر المحافظة', 'Select governorate');
+  String get cityHint => _t('المدينة / المنطقة', 'City / area');
+  String get streetAddressHint => _t(
+    'العنوان بالتفصيل (الشارع، رقم العمارة، الدور)',
+    'Street address (street, building, floor)',
+  );
+
+  String get deliveryMethodTitle => _t('طريقة الشحن', 'Delivery method');
+  String get shippingStandard => _t('شحن عادي', 'Standard delivery');
+  String get shippingStandardEta =>
+      _t('من 3 إلى 5 أيام عمل', '3 to 5 business days');
+  String get shippingExpress => _t('شحن سريع', 'Express delivery');
+  String get shippingExpressEta => _t('خلال 24 ساعة', 'Within 24 hours');
+  String get shippingFee => _t('الشحن', 'Shipping');
+  String get subtotal => _t('المجموع الفرعي', 'Subtotal');
+
+  String get paymentMethodTitle => _t('طريقة الدفع', 'Payment method');
+  String get payCod => _t('الدفع عند الاستلام', 'Cash on delivery');
+  String get payCodHint => _t(
+    'ادفع نقداً للمندوب عند وصول طلبك',
+    'Pay the courier in cash when your order arrives',
+  );
+  String get payOnline => _t('الدفع الإلكتروني', 'Online payment');
+  String get soon => _t('قريباً', 'Soon');
+
+  String get confirmOrderTitle => _t('تأكيد الطلب', 'Confirm your order');
+  String get orderPlacedTitle => _t('تم تأكيد طلبك!', 'Order placed!');
+  String get orderPlacedSubtitle => _t(
+    'سنوافيك بتحديثات الطلب أولاً بأول حتى يصل إليك',
+    "We'll keep you posted until it reaches you",
+  );
+  String get orderNumberLabel => _t('رقم الطلب', 'Order number');
+  String get continueShopping => _t('متابعة التسوق', 'Continue shopping');
+
+  String get accountInfo => _t('معلومات الحساب', 'Account info');
+  String get usernameLabel => _t('اسم المستخدم', 'Username');
+  String get settingsTitle => _t('الإعدادات', 'Settings');
+  String get appearance => _t('المظهر', 'Appearance');
+  String get darkMode => _t('الوضع الداكن', 'Dark mode');
+  String get lightMode => _t('الوضع الفاتح', 'Light mode');
+  String get languageLabel => _t('اللغة', 'Language');
+
+  String get exploreSearchHint =>
+      _t('ابحث عن قميص، جاكيت، براند...', 'Search shirts, jackets, brands...');
+  String get recentSearches => _t('عمليات البحث الأخيرة', 'Recent searches');
+  String get clearAll => _t('مسح الكل', 'Clear all');
+  String get clearSearch => _t('مسح البحث', 'Clear search');
+  String get browseAllProducts => _t('تصفّح كل المنتجات', 'Browse all products');
+  String searchResultsFor(String query) =>
+      _t('نتائج البحث عن «$query»', 'Results for "$query"');
+
   String get errorNoInternet => _t(
     'تأكد من اتصالك بالإنترنت وحاول مرة أخرى',
     'Check your internet connection and try again',

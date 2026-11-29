@@ -14,6 +14,7 @@ class AppRoutes {
   static const String merchantHome = '/home/merchant';
   static const String courierHome = '/home/courier';
   static const String productDetails = '/product-details';
+  static const String checkout = '/checkout';
 
   static String homeForRole(String role) {
     return switch (role) {

@@ -4,16 +4,23 @@ import 'package:solar_icons/solar_icons.dart';
 import 'package:arab_ora_app/core/const/app_text_styles.dart';
 import 'package:arab_ora_app/core/di/injection.dart';
 import 'package:arab_ora_app/core/localization/app_strings.dart';
+import 'package:arab_ora_app/core/routing/app_routes.dart';
 import 'package:arab_ora_app/core/theme/app_palette.dart';
 import 'package:arab_ora_app/core/utils/responsive_extension.dart';
+import 'package:arab_ora_app/core/widgets/app_snackbar.dart';
 import '../../home/shell/home_colors.dart';
+import '../../orders/data/models/checkout_args.dart';
 import '../data/logic/product_details_cubit.dart';
 import '../data/logic/product_details_state.dart';
 import '../data/models/product_model.dart';
+import '../data/models/product_options.dart';
 import '../data/repo/products_repo.dart';
 import '../widgets/circle_icon_button.dart';
-import '../widgets/option_chips.dart';
+import '../widgets/color_selector.dart';
 import '../widgets/product_image.dart';
+import '../widgets/purchase_bar.dart';
+import '../widgets/quantity_stepper.dart';
+import '../widgets/size_selector.dart';
 
 class ProductDetailsPage extends StatelessWidget {
   final ProductModel product;
@@ -43,6 +50,7 @@ class _ProductDetailsView extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: palette.background,
+      bottomNavigationBar: const _BuyBar(),
       body: BlocBuilder<ProductDetailsCubit, ProductDetailsState>(
         builder: (context, state) {
           final product = state.product;
@@ -67,12 +75,7 @@ class _ProductDetailsView extends StatelessWidget {
                       constraints: BoxConstraints(
                         minHeight: media.size.height - imageHeight,
                       ),
-                      padding: EdgeInsets.fromLTRB(
-                        24.w,
-                        24.h,
-                        24.w,
-                        32.h + media.padding.bottom,
-                      ),
+                      padding: EdgeInsets.fromLTRB(24.w, 24.h, 24.w, 24.h),
                       decoration: BoxDecoration(
                         color: palette.background,
                         borderRadius: BorderRadius.vertical(
@@ -120,6 +123,7 @@ class _Content extends StatelessWidget {
     final strings = AppStrings.of(context);
     final product = state.product;
     final description = product.description(strings.isArabic);
+    final cubit = context.read<ProductDetailsCubit>();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -220,10 +224,33 @@ class _Content extends StatelessWidget {
           _Section(title: strings.productDescription, body: description)
         else if (state.status == ProductDetailsStatus.loading)
           const _DescriptionSkeleton(),
-        if (product.sizes.isNotEmpty)
-          OptionChips(title: strings.productSizes, values: product.sizes),
-        if (product.colors.isNotEmpty)
-          OptionChips(title: strings.productColors, values: product.colors),
+        SizeSelector(
+          sizes: product.sizeOptions,
+          selected: state.selectedSize,
+          onSelected: cubit.selectSize,
+        ),
+        ColorSelector(
+          options: product.colorOptions,
+          selected: state.selectedColor,
+          onSelected: cubit.selectColor,
+        ),
+        if (product.inStock)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                strings.quantity,
+                style: AppTextStyles.cardTitle(
+                  context,
+                ).copyWith(fontSize: 16.sp, fontWeight: FontWeight.w700),
+              ),
+              QuantityStepper(
+                value: state.quantity,
+                onIncrement: state.canIncrement ? cubit.increment : null,
+                onDecrement: state.canDecrement ? cubit.decrement : null,
+              ),
+            ],
+          ),
         if (state.status == ProductDetailsStatus.failed)
           Row(
             spacing: 8.w,
@@ -331,6 +358,46 @@ class _DescriptionSkeleton extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 10.h,
       children: [bar(1), bar(0.92), bar(0.6)],
+    );
+  }
+}
+
+class _BuyBar extends StatelessWidget {
+  const _BuyBar();
+
+  void _buy(BuildContext context, ProductDetailsState state) {
+    final strings = AppStrings.of(context);
+    final size = state.selectedSize;
+    final color = state.selectedColor;
+
+    if (size == null || color == null) {
+      AppSnackBar.warning(
+        context,
+        strings.selectionRequiredTitle,
+        size == null ? strings.selectSizeFirst : strings.selectColorFirst,
+      );
+      return;
+    }
+
+    Navigator.of(context).pushNamed(
+      AppRoutes.checkout,
+      arguments: CheckoutArgs(
+        product: state.product,
+        size: size,
+        color: color,
+        quantity: state.quantity,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ProductDetailsCubit, ProductDetailsState>(
+      builder: (context, state) => PurchaseBar(
+        total: state.total,
+        inStock: state.product.inStock,
+        onBuy: () => _buy(context, state),
+      ),
     );
   }
 }

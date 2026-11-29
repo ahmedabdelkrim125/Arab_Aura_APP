@@ -1,0 +1,912 @@
+From c3e0fa76351ea15786e3f7706af6e289dc7f14ab Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 09:13:45 +0000
+Subject: [PATCH] feat(explore): real search page + Home search bar as entry
+ point
+
+- Explore tab: search field (debounced, clear button), recent searches,
+  category filter, paginated results (reuses ProductsCubit)
+- Home search bar opens Explore with the keyboard up (ShellScope + ExploreIntent)
+- Shell no longer resizes for the keyboard so the bottom bar stays put
+---
+ lib/core/di/injection.dart                    |   2 +
+ lib/core/localization/app_strings.dart        |   9 +
+ .../explore/data/recent_searches_store.dart   |  42 +++
+ lib/feats/explore/explore_intent.dart         |  22 ++
+ lib/feats/explore/explore_page.dart           | 300 ++++++++++++++++++
+ .../explore/widgets/explore_search_field.dart |  78 +++++
+ .../explore/widgets/recent_searches.dart      | 100 ++++++
+ .../explore/widgets/search_launcher.dart      |  55 ++++
+ lib/feats/home/pages/customer_home_page.dart  |  11 +-
+ lib/feats/home/shell/role_shell.dart          |  42 ++-
+ lib/feats/home/shell/role_tabs.dart           |   2 +
+ lib/feats/home/shell/shell_scope.dart         |  19 ++
+ .../widgets/product_search_field.dart         |  47 ---
+ 13 files changed, 663 insertions(+), 66 deletions(-)
+ create mode 100644 lib/feats/explore/data/recent_searches_store.dart
+ create mode 100644 lib/feats/explore/explore_intent.dart
+ create mode 100644 lib/feats/explore/explore_page.dart
+ create mode 100644 lib/feats/explore/widgets/explore_search_field.dart
+ create mode 100644 lib/feats/explore/widgets/recent_searches.dart
+ create mode 100644 lib/feats/explore/widgets/search_launcher.dart
+ create mode 100644 lib/feats/home/shell/shell_scope.dart
+ delete mode 100644 lib/feats/products/widgets/product_search_field.dart
+
+diff --git a/lib/core/di/injection.dart b/lib/core/di/injection.dart
+index ccce219..04bd776 100644
+--- a/lib/core/di/injection.dart
++++ b/lib/core/di/injection.dart
+@@ -7,6 +7,7 @@ import '../network/api_caller.dart';
+ import '../network/dio_factory.dart';
+ import '../network/network_info.dart';
+ import '../storage/secure_storage_service.dart';
++import '../../feats/explore/explore_intent.dart';
+ import 'auth_di.dart';
+ import 'orders_di.dart';
+ import 'products_di.dart';
+@@ -31,4 +32,5 @@ Future<void> setupDependencies() async {
+   registerAuthDependencies(getIt);
+   registerProductsDependencies(getIt);
+   registerOrdersDependencies(getIt);
++  getIt.registerLazySingleton<ExploreIntent>(ExploreIntent.new);
+ }
+diff --git a/lib/core/localization/app_strings.dart b/lib/core/localization/app_strings.dart
+index b119b51..89c1aca 100644
+--- a/lib/core/localization/app_strings.dart
++++ b/lib/core/localization/app_strings.dart
+@@ -283,6 +283,15 @@ class AppStrings {
+   String get lightMode => _t('الوضع الفاتح', 'Light mode');
+   String get languageLabel => _t('اللغة', 'Language');
+ 
++  String get exploreSearchHint =>
++      _t('ابحث عن قميص، جاكيت، براند...', 'Search shirts, jackets, brands...');
++  String get recentSearches => _t('عمليات البحث الأخيرة', 'Recent searches');
++  String get clearAll => _t('مسح الكل', 'Clear all');
++  String get clearSearch => _t('مسح البحث', 'Clear search');
++  String get browseAllProducts => _t('تصفّح كل المنتجات', 'Browse all products');
++  String searchResultsFor(String query) =>
++      _t('نتائج البحث عن «$query»', 'Results for "$query"');
++
+   String get errorNoInternet => _t(
+     'تأكد من اتصالك بالإنترنت وحاول مرة أخرى',
+     'Check your internet connection and try again',
+diff --git a/lib/feats/explore/data/recent_searches_store.dart b/lib/feats/explore/data/recent_searches_store.dart
+new file mode 100644
+index 0000000..ddf7cfc
+--- /dev/null
++++ b/lib/feats/explore/data/recent_searches_store.dart
+@@ -0,0 +1,42 @@
++import 'package:shared_preferences/shared_preferences.dart';
++
++/// Keeps the last few search terms on the device.
++class RecentSearchesStore {
++  RecentSearchesStore._();
++
++  static const String _key = 'recent_searches';
++  static const int maxItems = 8;
++
++  static Future<List<String>> read() async {
++    try {
++      final prefs = await SharedPreferences.getInstance();
++      return prefs.getStringList(_key) ?? const <String>[];
++    } catch (_) {
++      return const <String>[];
++    }
++  }
++
++  /// Adds [term] at the front (case-insensitive de-duplication) and returns
++  /// the updated list.
++  static Future<List<String>> add(String term) async {
++    final value = term.trim();
++    if (value.isEmpty) return read();
++    final current = await read();
++    final updated = <String>[
++      value,
++      ...current.where((item) => item.toLowerCase() != value.toLowerCase()),
++    ].take(maxItems).toList();
++    try {
++      final prefs = await SharedPreferences.getInstance();
++      await prefs.setStringList(_key, updated);
++    } catch (_) {}
++    return updated;
++  }
++
++  static Future<void> clear() async {
++    try {
++      final prefs = await SharedPreferences.getInstance();
++      await prefs.remove(_key);
++    } catch (_) {}
++  }
++}
+diff --git a/lib/feats/explore/explore_intent.dart b/lib/feats/explore/explore_intent.dart
+new file mode 100644
+index 0000000..967a0d1
+--- /dev/null
++++ b/lib/feats/explore/explore_intent.dart
+@@ -0,0 +1,22 @@
++import 'package:flutter/foundation.dart';
++
++/// One-way channel from other tabs to the Explore tab.
++///
++/// The Explore page may not be built yet when the request is made (tabs are
++/// created lazily), so the request is kept as a pending flag that the page
++/// consumes both on creation and whenever it is notified.
++class ExploreIntent extends ChangeNotifier {
++  bool _pendingFocus = false;
++
++  /// Ask Explore to focus its search field (opens the keyboard).
++  void requestFocus() {
++    _pendingFocus = true;
++    notifyListeners();
++  }
++
++  bool consumeFocus() {
++    final pending = _pendingFocus;
++    _pendingFocus = false;
++    return pending;
++  }
++}
+diff --git a/lib/feats/explore/explore_page.dart b/lib/feats/explore/explore_page.dart
+new file mode 100644
+index 0000000..5ae7aa0
+--- /dev/null
++++ b/lib/feats/explore/explore_page.dart
+@@ -0,0 +1,300 @@
++import 'dart:async';
++import 'package:flutter/material.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++import 'package:arab_ora_app/core/const/app_text_styles.dart';
++import 'package:arab_ora_app/core/di/injection.dart';
++import 'package:arab_ora_app/core/localization/app_strings.dart';
++import 'package:arab_ora_app/core/routing/app_routes.dart';
++import 'package:arab_ora_app/core/theme/app_palette.dart';
++import 'package:arab_ora_app/core/utils/responsive_extension.dart';
++import '../home/shell/home_colors.dart';
++import '../products/data/logic/products_cubit.dart';
++import '../products/data/logic/products_state.dart';
++import '../products/data/models/product_model.dart';
++import '../products/widgets/category_tabs.dart';
++import '../products/widgets/product_card.dart';
++import '../products/widgets/product_card_skeleton.dart';
++import '../products/widgets/products_empty_view.dart';
++import '../products/widgets/products_error_view.dart';
++import 'data/recent_searches_store.dart';
++import 'explore_intent.dart';
++import 'widgets/explore_search_field.dart';
++import 'widgets/recent_searches.dart';
++
++/// The real search experience: search field, recent searches, category
++/// filter and paginated results. The Home search bar just opens this tab.
++class ExplorePage extends StatelessWidget {
++  const ExplorePage({super.key});
++
++  @override
++  Widget build(BuildContext context) {
++    return BlocProvider<ProductsCubit>(
++      create: (_) => getIt<ProductsCubit>()..load(),
++      child: const _ExploreView(),
++    );
++  }
++}
++
++class _ExploreView extends StatefulWidget {
++  const _ExploreView();
++
++  @override
++  State<_ExploreView> createState() => _ExploreViewState();
++}
++
++class _ExploreViewState extends State<_ExploreView> {
++  final TextEditingController _controller = TextEditingController();
++  final FocusNode _focus = FocusNode();
++  final ScrollController _scroll = ScrollController();
++  final ExploreIntent _intent = getIt<ExploreIntent>();
++  Timer? _debounce;
++  List<String> _recents = const <String>[];
++
++  @override
++  void initState() {
++    super.initState();
++    _scroll.addListener(_onScroll);
++    _intent.addListener(_onIntent);
++    _loadRecents();
++    // Home may have asked for focus before this tab was ever built.
++    _onIntent();
++  }
++
++  @override
++  void dispose() {
++    _debounce?.cancel();
++    _intent.removeListener(_onIntent);
++    _controller.dispose();
++    _focus.dispose();
++    _scroll.dispose();
++    super.dispose();
++  }
++
++  Future<void> _loadRecents() async {
++    final recents = await RecentSearchesStore.read();
++    if (!mounted) return;
++    setState(() => _recents = recents);
++  }
++
++  void _onIntent() {
++    if (!_intent.consumeFocus()) return;
++    // Wait for the tab switch to finish building before taking focus.
++    WidgetsBinding.instance.addPostFrameCallback((_) {
++      if (mounted) _focus.requestFocus();
++    });
++  }
++
++  void _onScroll() {
++    if (!_scroll.hasClients) return;
++    final position = _scroll.position;
++    if (position.pixels >= position.maxScrollExtent - 320) {
++      context.read<ProductsCubit>().loadMore();
++    }
++  }
++
++  void _onChanged(String value) {
++    _debounce?.cancel();
++    _debounce = Timer(
++      const Duration(milliseconds: 400),
++      () => context.read<ProductsCubit>().search(value),
++    );
++  }
++
++  Future<void> _remember(String term) async {
++    final updated = await RecentSearchesStore.add(term);
++    if (!mounted) return;
++    setState(() => _recents = updated);
++  }
++
++  void _submit(String value) {
++    _debounce?.cancel();
++    context.read<ProductsCubit>().search(value);
++    if (value.trim().isNotEmpty) _remember(value);
++    _focus.unfocus();
++  }
++
++  void _pickRecent(String term) {
++    _debounce?.cancel();
++    _controller.value = TextEditingValue(
++      text: term,
++      selection: TextSelection.collapsed(offset: term.length),
++    );
++    context.read<ProductsCubit>().search(term);
++    _remember(term);
++    _focus.unfocus();
++  }
++
++  void _clear() {
++    _debounce?.cancel();
++    _controller.clear();
++    context.read<ProductsCubit>().search('');
++    _focus.requestFocus();
++  }
++
++  Future<void> _clearRecents() async {
++    await RecentSearchesStore.clear();
++    if (!mounted) return;
++    setState(() => _recents = const <String>[]);
++  }
++
++  void _openProduct(ProductModel product) {
++    final query = _controller.text.trim();
++    if (query.length >= 2) _remember(query);
++    Navigator.of(
++      context,
++    ).pushNamed(AppRoutes.productDetails, arguments: product);
++  }
++
++  SliverGridDelegate get _gridDelegate {
++    return SliverGridDelegateWithFixedCrossAxisCount(
++      crossAxisCount: 2,
++      mainAxisSpacing: 14.h,
++      crossAxisSpacing: 14.w,
++      childAspectRatio: 0.6,
++    );
++  }
++
++  Widget _results(BuildContext context, ProductsState state) {
++    final cubit = context.read<ProductsCubit>();
++
++    if (state.status == ProductsStatus.initial ||
++        state.status == ProductsStatus.loading) {
++      return SliverGrid(
++        gridDelegate: _gridDelegate,
++        delegate: SliverChildBuilderDelegate(
++          (context, index) => const ProductCardSkeleton(),
++          childCount: 6,
++        ),
++      );
++    }
++
++    if (state.status == ProductsStatus.failure && state.failure != null) {
++      return SliverFillRemaining(
++        hasScrollBody: false,
++        child: ProductsErrorView(failure: state.failure!, onRetry: cubit.retry),
++      );
++    }
++
++    if (state.items.isEmpty) {
++      return const SliverFillRemaining(
++        hasScrollBody: false,
++        child: ProductsEmptyView(),
++      );
++    }
++
++    final extra = state.status == ProductsStatus.loadingMore ? 2 : 0;
++
++    return SliverGrid(
++      gridDelegate: _gridDelegate,
++      delegate: SliverChildBuilderDelegate((context, index) {
++        if (index >= state.items.length) return const ProductCardSkeleton();
++        final product = state.items[index];
++        return ProductCard(
++          product: product,
++          onTap: () => _openProduct(product),
++        );
++      }, childCount: state.items.length + extra),
++    );
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    final strings = AppStrings.of(context);
++    final cubit = context.read<ProductsCubit>();
++    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
++
++    return SafeArea(
++      bottom: false,
++      child: RefreshIndicator(
++        color: palette.brand,
++        backgroundColor: palette.card,
++        onRefresh: cubit.refresh,
++        child: CustomScrollView(
++          controller: _scroll,
++          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
++          physics: const AlwaysScrollableScrollPhysics(),
++          slivers: [
++            SliverToBoxAdapter(
++              child: Padding(
++                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 16.h),
++                child: Column(
++                  crossAxisAlignment: CrossAxisAlignment.start,
++                  spacing: 16.h,
++                  children: [
++                    Text(
++                      strings.navExplore,
++                      style: AppTextStyles.cardTitle(
++                        context,
++                      ).copyWith(fontSize: 26.sp, fontWeight: FontWeight.w800),
++                    ),
++                    ExploreSearchField(
++                      controller: _controller,
++                      focusNode: _focus,
++                      onChanged: _onChanged,
++                      onSubmitted: _submit,
++                      onClear: _clear,
++                    ),
++                  ],
++                ),
++              ),
++            ),
++            SliverToBoxAdapter(
++              child: ValueListenableBuilder<TextEditingValue>(
++                valueListenable: _controller,
++                builder: (context, value, _) {
++                  if (value.text.trim().isNotEmpty || _recents.isEmpty) {
++                    return const SizedBox.shrink();
++                  }
++                  return RecentSearches(
++                    terms: _recents,
++                    onSelected: _pickRecent,
++                    onClear: _clearRecents,
++                  );
++                },
++              ),
++            ),
++            SliverToBoxAdapter(
++              child: SizedBox(
++                height: 44.h,
++                child: BlocBuilder<ProductsCubit, ProductsState>(
++                  buildWhen: (previous, current) =>
++                      previous.categories != current.categories ||
++                      previous.category != current.category,
++                  builder: (context, state) => CategoryTabs(
++                    categories: state.categories,
++                    selected: state.category,
++                    onSelected: cubit.selectCategory,
++                  ),
++                ),
++              ),
++            ),
++            SliverToBoxAdapter(
++              child: BlocBuilder<ProductsCubit, ProductsState>(
++                buildWhen: (previous, current) =>
++                    previous.query != current.query,
++                builder: (context, state) => Padding(
++                  padding: EdgeInsets.fromLTRB(20.w, 18.h, 20.w, 12.h),
++                  child: Text(
++                    state.query.isEmpty
++                        ? strings.browseAllProducts
++                        : strings.searchResultsFor(state.query),
++                    style: AppTextStyles.cardTitle(
++                      context,
++                    ).copyWith(fontSize: 15.sp, fontWeight: FontWeight.w700),
++                  ),
++                ),
++              ),
++            ),
++            SliverPadding(
++              padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 24.h + keyboard),
++              sliver: BlocBuilder<ProductsCubit, ProductsState>(
++                builder: (context, state) => _results(context, state),
++              ),
++            ),
++          ],
++        ),
++      ),
++    );
++  }
++}
+diff --git a/lib/feats/explore/widgets/explore_search_field.dart b/lib/feats/explore/widgets/explore_search_field.dart
+new file mode 100644
+index 0000000..d65b068
+--- /dev/null
++++ b/lib/feats/explore/widgets/explore_search_field.dart
+@@ -0,0 +1,78 @@
++import 'package:flutter/material.dart';
++import 'package:solar_icons/solar_icons.dart';
++import 'package:arab_ora_app/core/const/app_text_styles.dart';
++import 'package:arab_ora_app/core/localization/app_strings.dart';
++import 'package:arab_ora_app/core/theme/app_palette.dart';
++import 'package:arab_ora_app/core/utils/responsive_extension.dart';
++
++/// Search input with a clear button. Styled like [AppTextField] but exposes
++/// the focus node and submit callback the Explore page needs.
++class ExploreSearchField extends StatelessWidget {
++  final TextEditingController controller;
++  final FocusNode focusNode;
++  final ValueChanged<String> onChanged;
++  final ValueChanged<String> onSubmitted;
++  final VoidCallback onClear;
++
++  const ExploreSearchField({
++    super.key,
++    required this.controller,
++    required this.focusNode,
++    required this.onChanged,
++    required this.onSubmitted,
++    required this.onClear,
++  });
++
++  OutlineInputBorder _border(Color color, [double width = 1]) {
++    return OutlineInputBorder(
++      borderRadius: BorderRadius.circular(16.r),
++      borderSide: BorderSide(color: color, width: width),
++    );
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    final strings = AppStrings.of(context);
++
++    return TextField(
++      controller: controller,
++      focusNode: focusNode,
++      textInputAction: TextInputAction.search,
++      onChanged: onChanged,
++      onSubmitted: onSubmitted,
++      style: AppTextStyles.fieldText(context),
++      cursorColor: palette.accent,
++      decoration: InputDecoration(
++        hintText: strings.exploreSearchHint,
++        hintStyle: AppTextStyles.fieldHint(context),
++        filled: true,
++        fillColor: palette.fieldFill,
++        contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
++        prefixIcon: Icon(
++          SolarIconsOutline.magnifier,
++          color: palette.textSecondary,
++          size: 22.r,
++        ),
++        suffixIcon: ValueListenableBuilder<TextEditingValue>(
++          valueListenable: controller,
++          builder: (context, value, _) {
++            if (value.text.isEmpty) return const SizedBox.shrink();
++            return IconButton(
++              tooltip: strings.clearSearch,
++              onPressed: onClear,
++              icon: Icon(
++                SolarIconsOutline.closeCircle,
++                color: palette.textSecondary,
++                size: 22.r,
++              ),
++            );
++          },
++        ),
++        border: _border(palette.border),
++        enabledBorder: _border(palette.border),
++        focusedBorder: _border(palette.accent, 1.6),
++      ),
++    );
++  }
++}
+diff --git a/lib/feats/explore/widgets/recent_searches.dart b/lib/feats/explore/widgets/recent_searches.dart
+new file mode 100644
+index 0000000..0c5487c
+--- /dev/null
++++ b/lib/feats/explore/widgets/recent_searches.dart
+@@ -0,0 +1,100 @@
++import 'package:flutter/material.dart';
++import 'package:arab_ora_app/core/const/app_text_styles.dart';
++import 'package:arab_ora_app/core/localization/app_strings.dart';
++import 'package:arab_ora_app/core/theme/app_palette.dart';
++import 'package:arab_ora_app/core/utils/responsive_extension.dart';
++
++class RecentSearches extends StatelessWidget {
++  final List<String> terms;
++  final ValueChanged<String> onSelected;
++  final VoidCallback onClear;
++
++  const RecentSearches({
++    super.key,
++    required this.terms,
++    required this.onSelected,
++    required this.onClear,
++  });
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    final strings = AppStrings.of(context);
++
++    return Padding(
++      padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 16.h),
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        spacing: 10.h,
++        children: [
++          Row(
++            children: [
++              Expanded(
++                child: Text(
++                  strings.recentSearches,
++                  style: AppTextStyles.cardTitle(
++                    context,
++                  ).copyWith(fontSize: 15.sp, fontWeight: FontWeight.w700),
++                ),
++              ),
++              GestureDetector(
++                onTap: onClear,
++                behavior: HitTestBehavior.opaque,
++                child: Padding(
++                  padding: EdgeInsets.symmetric(vertical: 4.h, horizontal: 4.w),
++                  child: Text(
++                    strings.clearAll,
++                    style: AppTextStyles.link(context),
++                  ),
++                ),
++              ),
++            ],
++          ),
++          Wrap(
++            spacing: 8.w,
++            runSpacing: 8.h,
++            children: [
++              for (final term in terms)
++                GestureDetector(
++                  onTap: () => onSelected(term),
++                  behavior: HitTestBehavior.opaque,
++                  child: Container(
++                    padding: EdgeInsets.symmetric(
++                      horizontal: 12.w,
++                      vertical: 8.h,
++                    ),
++                    decoration: BoxDecoration(
++                      color: palette.card,
++                      borderRadius: BorderRadius.circular(20.r),
++                      border: Border.all(color: palette.border),
++                    ),
++                    child: Row(
++                      mainAxisSize: MainAxisSize.min,
++                      spacing: 6.w,
++                      children: [
++                        Icon(
++                          Icons.history_rounded,
++                          size: 16.r,
++                          color: palette.textSecondary,
++                        ),
++                        Flexible(
++                          child: Text(
++                            term,
++                            maxLines: 1,
++                            overflow: TextOverflow.ellipsis,
++                            style: AppTextStyles.caption(
++                              context,
++                            ).copyWith(fontSize: 13.sp, color: palette.text),
++                          ),
++                        ),
++                      ],
++                    ),
++                  ),
++                ),
++            ],
++          ),
++        ],
++      ),
++    );
++  }
++}
+diff --git a/lib/feats/explore/widgets/search_launcher.dart b/lib/feats/explore/widgets/search_launcher.dart
+new file mode 100644
+index 0000000..3ceea55
+--- /dev/null
++++ b/lib/feats/explore/widgets/search_launcher.dart
+@@ -0,0 +1,55 @@
++import 'package:flutter/material.dart';
++import 'package:solar_icons/solar_icons.dart';
++import 'package:arab_ora_app/core/const/app_text_styles.dart';
++import 'package:arab_ora_app/core/localization/app_strings.dart';
++import 'package:arab_ora_app/core/theme/app_palette.dart';
++import 'package:arab_ora_app/core/utils/responsive_extension.dart';
++
++/// Looks like the search field but is just an entry point: tapping it opens
++/// the Explore tab where the real search lives.
++class SearchLauncher extends StatelessWidget {
++  final VoidCallback onTap;
++
++  const SearchLauncher({super.key, required this.onTap});
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    final strings = AppStrings.of(context);
++
++    return Semantics(
++      button: true,
++      label: strings.homeSearchHint,
++      excludeSemantics: true,
++      child: GestureDetector(
++        onTap: onTap,
++        behavior: HitTestBehavior.opaque,
++        child: Container(
++          height: 56.h,
++          padding: EdgeInsets.symmetric(horizontal: 16.w),
++          decoration: BoxDecoration(
++            color: palette.fieldFill,
++            borderRadius: BorderRadius.circular(16.r),
++            border: Border.all(color: palette.border),
++          ),
++          child: Row(
++            spacing: 12.w,
++            children: [
++              Icon(
++                SolarIconsOutline.magnifier,
++                size: 22.r,
++                color: palette.textSecondary,
++              ),
++              Expanded(
++                child: Text(
++                  strings.homeSearchHint,
++                  style: AppTextStyles.fieldHint(context),
++                ),
++              ),
++            ],
++          ),
++        ),
++      ),
++    );
++  }
++}
+diff --git a/lib/feats/home/pages/customer_home_page.dart b/lib/feats/home/pages/customer_home_page.dart
+index 05594b6..76e8408 100644
+--- a/lib/feats/home/pages/customer_home_page.dart
++++ b/lib/feats/home/pages/customer_home_page.dart
+@@ -9,10 +9,12 @@ import '../../products/data/logic/products_state.dart';
+ import '../../products/widgets/category_tabs.dart';
+ import '../../products/widgets/product_card.dart';
+ import '../../products/widgets/product_card_skeleton.dart';
+-import '../../products/widgets/product_search_field.dart';
+ import '../../products/widgets/products_empty_view.dart';
+ import '../../products/widgets/products_error_view.dart';
++import '../../explore/explore_intent.dart';
++import '../../explore/widgets/search_launcher.dart';
+ import '../shell/home_colors.dart';
++import '../shell/shell_scope.dart';
+ import '../widgets/home_header.dart';
+ 
+ class CustomerHomePage extends StatelessWidget {
+@@ -57,6 +59,11 @@ class _CustomerHomeViewState extends State<_CustomerHomeView> {
+     super.dispose();
+   }
+ 
++  void _openExplore(BuildContext context) {
++    ShellScope.maybeOf(context)?.selectTab(customerExploreTab);
++    getIt<ExploreIntent>().requestFocus();
++  }
++
+   SliverGridDelegate get _gridDelegate {
+     return SliverGridDelegateWithFixedCrossAxisCount(
+       crossAxisCount: 2,
+@@ -141,7 +148,7 @@ class _CustomerHomeViewState extends State<_CustomerHomeView> {
+             SliverPadding(
+               padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 16.h),
+               sliver: SliverToBoxAdapter(
+-                child: ProductSearchField(onSearch: cubit.search),
++                child: SearchLauncher(onTap: () => _openExplore(context)),
+               ),
+             ),
+             SliverPersistentHeader(
+diff --git a/lib/feats/home/shell/role_shell.dart b/lib/feats/home/shell/role_shell.dart
+index c0835fd..2312a6d 100644
+--- a/lib/feats/home/shell/role_shell.dart
++++ b/lib/feats/home/shell/role_shell.dart
+@@ -6,6 +6,7 @@ import 'package:arab_ora_app/core/theme/app_palette.dart';
+ import 'package:arab_ora_app/core/utils/responsive_extension.dart';
+ import 'home_colors.dart';
+ import 'nav_tab.dart';
++import 'shell_scope.dart';
+ 
+ class RoleShell extends StatefulWidget {
+   final List<NavTab> tabs;
+@@ -22,6 +23,7 @@ class _RoleShellState extends State<RoleShell> {
+ 
+   void _select(int index) {
+     if (index == _index) return;
++    FocusManager.instance.primaryFocus?.unfocus();
+     HapticFeedback.selectionClick();
+     setState(() {
+       _index = index;
+@@ -31,23 +33,29 @@ class _RoleShellState extends State<RoleShell> {
+ 
+   @override
+   Widget build(BuildContext context) {
+-    return Scaffold(
+-      body: IndexedStack(
+-        index: _index,
+-        children: [
+-          for (var i = 0; i < widget.tabs.length; i++)
+-            _visited.contains(i)
+-                ? _TabTransition(
+-                    active: i == _index,
+-                    child: Builder(builder: widget.tabs[i].page),
+-                  )
+-                : const SizedBox.shrink(),
+-        ],
+-      ),
+-      bottomNavigationBar: _BottomBar(
+-        tabs: widget.tabs,
+-        current: _index,
+-        onTap: _select,
++    return ShellScope(
++      selectTab: _select,
++      child: Scaffold(
++        // Tabs like Explore manage the keyboard themselves; resizing here would
++        // push the bottom bar above the keyboard.
++        resizeToAvoidBottomInset: false,
++        body: IndexedStack(
++          index: _index,
++          children: [
++            for (var i = 0; i < widget.tabs.length; i++)
++              _visited.contains(i)
++                  ? _TabTransition(
++                      active: i == _index,
++                      child: Builder(builder: widget.tabs[i].page),
++                    )
++                  : const SizedBox.shrink(),
++          ],
++        ),
++        bottomNavigationBar: _BottomBar(
++          tabs: widget.tabs,
++          current: _index,
++          onTap: _select,
++        ),
+       ),
+     );
+   }
+diff --git a/lib/feats/home/shell/role_tabs.dart b/lib/feats/home/shell/role_tabs.dart
+index 4be2030..7c0e407 100644
+--- a/lib/feats/home/shell/role_tabs.dart
++++ b/lib/feats/home/shell/role_tabs.dart
+@@ -1,6 +1,7 @@
+ import 'package:flutter/material.dart';
+ import 'package:solar_icons/solar_icons.dart';
+ import 'package:arab_ora_app/core/localization/app_strings.dart';
++import '../../explore/explore_page.dart';
+ import '../pages/customer_home_page.dart';
+ import '../pages/profile_page.dart';
+ import '../pages/tab_placeholder_page.dart';
+@@ -20,6 +21,7 @@ class RoleTabs {
+       SolarIconsOutline.magnifier,
+       SolarIconsBold.magnifier,
+       (s) => s.navExplore,
++      page: (_) => const ExplorePage(),
+     ),
+     _tab(
+       SolarIconsOutline.cartLarge2,
+diff --git a/lib/feats/home/shell/shell_scope.dart b/lib/feats/home/shell/shell_scope.dart
+new file mode 100644
+index 0000000..3964255
+--- /dev/null
++++ b/lib/feats/home/shell/shell_scope.dart
+@@ -0,0 +1,19 @@
++import 'package:flutter/widgets.dart';
++
++/// Index of the "Explore" tab in the customer shell.
++const int customerExploreTab = 1;
++
++/// Lets pages inside a tab ask the shell to switch tabs
++/// (e.g. the Home search bar opening Explore).
++class ShellScope extends InheritedWidget {
++  const ShellScope({super.key, required this.selectTab, required super.child});
++
++  final ValueChanged<int> selectTab;
++
++  static ShellScope? maybeOf(BuildContext context) {
++    return context.dependOnInheritedWidgetOfExactType<ShellScope>();
++  }
++
++  @override
++  bool updateShouldNotify(ShellScope oldWidget) => false;
++}
+diff --git a/lib/feats/products/widgets/product_search_field.dart b/lib/feats/products/widgets/product_search_field.dart
+deleted file mode 100644
+index db2c331..0000000
+--- a/lib/feats/products/widgets/product_search_field.dart
++++ /dev/null
+@@ -1,47 +0,0 @@
+-import 'dart:async';
+-import 'package:flutter/material.dart';
+-import 'package:solar_icons/solar_icons.dart';
+-import 'package:arab_ora_app/core/localization/app_strings.dart';
+-import 'package:arab_ora_app/core/widgets/app_text_field.dart';
+-
+-class ProductSearchField extends StatefulWidget {
+-  final ValueChanged<String> onSearch;
+-
+-  const ProductSearchField({super.key, required this.onSearch});
+-
+-  @override
+-  State<ProductSearchField> createState() => _ProductSearchFieldState();
+-}
+-
+-class _ProductSearchFieldState extends State<ProductSearchField> {
+-  final TextEditingController _controller = TextEditingController();
+-  Timer? _debounce;
+-
+-  void _changed(String value) {
+-    _debounce?.cancel();
+-    _debounce = Timer(
+-      const Duration(milliseconds: 450),
+-      () => widget.onSearch(value),
+-    );
+-  }
+-
+-  @override
+-  void dispose() {
+-    _debounce?.cancel();
+-    _controller.dispose();
+-    super.dispose();
+-  }
+-
+-  @override
+-  Widget build(BuildContext context) {
+-    final strings = AppStrings.of(context);
+-
+-    return AppTextField(
+-      controller: _controller,
+-      hint: strings.homeSearchHint,
+-      prefixIcon: SolarIconsOutline.magnifier,
+-      textInputAction: TextInputAction.search,
+-      onChanged: _changed,
+-    );
+-  }
+-}
+-- 
+2.43.0
+

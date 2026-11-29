@@ -1,6 +1,7 @@
 import 'package:arab_ora_app/feats/auth/signup/customer_signup_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../di/injection.dart';
 import 'app_routes.dart';
 import '../../feats/auth/data/logic/auth_cubit.dart';
@@ -10,6 +11,8 @@ import '../../feats/auth/signup/courier_signup_screen.dart';
 import '../../feats/auth/signup/merchant_signup_screen.dart';
 import '../../feats/home/shell/role_shell.dart';
 import '../../feats/home/shell/role_tabs.dart';
+import '../../feats/orders/checkout/checkout_page.dart';
+import '../../feats/orders/data/models/checkout_args.dart';
 import '../../feats/onboarding/onboarding_page.dart';
 import '../../feats/products/data/models/product_model.dart';
 import '../../feats/products/details/product_details_page.dart';
@@ -42,6 +45,12 @@ class AppRouter {
         final product = settings.arguments;
         if (product is ProductModel) {
           return _hero(ProductDetailsPage(product: product), settings);
+        }
+        return _fade(const SplashPage(), settings);
+      case AppRoutes.checkout:
+        final args = settings.arguments;
+        if (args is CheckoutArgs) {
+          return _slideFade(CheckoutPage(args: args), settings);
         }
         return _fade(const SplashPage(), settings);
       case AppRoutes.splash:
