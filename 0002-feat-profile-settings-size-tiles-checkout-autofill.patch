@@ -1,0 +1,1042 @@
+From b4dfa3abc8f47d449ad0923f84178316d39b683d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 09:07:15 +0000
+Subject: [PATCH] feat: profile info + theme/language settings, creative size
+ tiles, checkout autofill
+
+- Size selector redesigned as compact tiles (fixes full-width stretching);
+  color pill no longer stretches either
+- Profile: account info (username/email/phone) + appearance and language
+  toggles reusing the auth widgets; refreshes from /auth/me
+- AuthRepo.refreshSavedUser(): fills fields the login response omits (phone)
+- Checkout pre-fills name/phone from profile and last used address
+---
+ lib/core/localization/app_strings.dart        |   8 +
+ lib/feats/auth/data/repo/auth_repo.dart       |   5 +
+ lib/feats/auth/data/repo/auth_repo_impl.dart  |  19 ++
+ lib/feats/home/pages/profile_page.dart        | 313 ++++++++++++++----
+ .../checkout/address_form_controller.dart     |  33 +-
+ lib/feats/orders/checkout/checkout_page.dart  |  22 +-
+ .../orders/checkout/widgets/address_step.dart | 146 ++++----
+ .../orders/data/logic/checkout_cubit.dart     |  16 +-
+ .../orders/data/models/shipping_address.dart  |  11 +
+ .../data/storage/saved_address_store.dart     |  30 ++
+ .../products/widgets/color_selector.dart      |  21 +-
+ lib/feats/products/widgets/size_selector.dart | 137 ++++++--
+ 12 files changed, 580 insertions(+), 181 deletions(-)
+ create mode 100644 lib/feats/orders/data/storage/saved_address_store.dart
+
+diff --git a/lib/core/localization/app_strings.dart b/lib/core/localization/app_strings.dart
+index b1e9955..b119b51 100644
+--- a/lib/core/localization/app_strings.dart
++++ b/lib/core/localization/app_strings.dart
+@@ -275,6 +275,14 @@ class AppStrings {
+   String get orderNumberLabel => _t('رقم الطلب', 'Order number');
+   String get continueShopping => _t('متابعة التسوق', 'Continue shopping');
+ 
++  String get accountInfo => _t('معلومات الحساب', 'Account info');
++  String get usernameLabel => _t('اسم المستخدم', 'Username');
++  String get settingsTitle => _t('الإعدادات', 'Settings');
++  String get appearance => _t('المظهر', 'Appearance');
++  String get darkMode => _t('الوضع الداكن', 'Dark mode');
++  String get lightMode => _t('الوضع الفاتح', 'Light mode');
++  String get languageLabel => _t('اللغة', 'Language');
++
+   String get errorNoInternet => _t(
+     'تأكد من اتصالك بالإنترنت وحاول مرة أخرى',
+     'Check your internet connection and try again',
+diff --git a/lib/feats/auth/data/repo/auth_repo.dart b/lib/feats/auth/data/repo/auth_repo.dart
+index aca295b..aa5e833 100644
+--- a/lib/feats/auth/data/repo/auth_repo.dart
++++ b/lib/feats/auth/data/repo/auth_repo.dart
+@@ -28,5 +28,10 @@ abstract interface class AuthRepo {
+ 
+   Future<UserModel?> getSavedUser();
+ 
++  /// Fetches the full profile from `/auth/me`, stores it as the saved user
++  /// (the login response may omit fields like `phone`) and returns it.
++  /// Returns null when offline / the request fails; the saved user stays as is.
++  Future<UserModel?> refreshSavedUser();
++
+   Future<void> logout();
+ }
+diff --git a/lib/feats/auth/data/repo/auth_repo_impl.dart b/lib/feats/auth/data/repo/auth_repo_impl.dart
+index f518419..634d115 100644
+--- a/lib/feats/auth/data/repo/auth_repo_impl.dart
++++ b/lib/feats/auth/data/repo/auth_repo_impl.dart
+@@ -116,6 +116,25 @@ class AuthRepoImpl implements AuthRepo {
+     }
+   }
+ 
++  @override
++  Future<UserModel?> refreshSavedUser() async {
++    final result = await getProfile();
++    final user = result.fold<UserModel?>((_) => null, (user) => user);
++    if (user == null) return null;
++    try {
++      final token = await _storage.readToken();
++      if (token != null) {
++        await _storage.saveSession(
++          token: token,
++          userJson: jsonEncode(user.toJson()),
++        );
++      }
++    } catch (error) {
++      if (kDebugMode) debugPrint('Profile save failed: $error');
++    }
++    return user;
++  }
++
+   @override
+   Future<void> logout() => _storage.clearSession();
+ 
+diff --git a/lib/feats/home/pages/profile_page.dart b/lib/feats/home/pages/profile_page.dart
+index 8bd1a8e..7f22665 100644
+--- a/lib/feats/home/pages/profile_page.dart
++++ b/lib/feats/home/pages/profile_page.dart
+@@ -1,4 +1,5 @@
+ import 'package:flutter/material.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
+ import 'package:solar_icons/solar_icons.dart';
+ import 'package:arab_ora_app/core/const/app_text_styles.dart';
+ import 'package:arab_ora_app/core/di/injection.dart';
+@@ -6,8 +7,11 @@ import 'package:arab_ora_app/core/localization/app_strings.dart';
+ import 'package:arab_ora_app/core/network/api_endpoints.dart';
+ import 'package:arab_ora_app/core/routing/app_routes.dart';
+ import 'package:arab_ora_app/core/theme/app_palette.dart';
++import 'package:arab_ora_app/core/theme/theme_cubit.dart';
+ import 'package:arab_ora_app/core/utils/responsive_extension.dart';
+ import 'package:arab_ora_app/core/widgets/app_button.dart';
++import 'package:arab_ora_app/core/widgets/language_toggle_button.dart';
++import 'package:arab_ora_app/core/widgets/theme_toggle_button.dart';
+ import '../../auth/data/models/user_model.dart';
+ import '../../auth/data/repo/auth_repo.dart';
+ import '../shell/home_colors.dart';
+@@ -20,7 +24,25 @@ class ProfilePage extends StatefulWidget {
+ }
+ 
+ class _ProfilePageState extends State<ProfilePage> {
+-  late final Future<UserModel?> _user = getIt<AuthRepo>().getSavedUser();
++  UserModel? _user;
++
++  @override
++  void initState() {
++    super.initState();
++    _load();
++  }
++
++  Future<void> _load() async {
++    final repo = getIt<AuthRepo>();
++    // Show what we have on the device right away...
++    final saved = await repo.getSavedUser();
++    if (!mounted) return;
++    setState(() => _user = saved);
++    // ...then refresh from /auth/me (also fills fields the login omitted).
++    final fresh = await repo.refreshSavedUser();
++    if (!mounted || fresh == null) return;
++    setState(() => _user = fresh);
++  }
+ 
+   Future<void> _logout() async {
+     await getIt<AuthRepo>().logout();
+@@ -42,77 +64,254 @@ class _ProfilePageState extends State<ProfilePage> {
+   Widget build(BuildContext context) {
+     final palette = context.colors;
+     final strings = AppStrings.of(context);
++    final user = _user;
++    final isDark = context.watch<ThemeCubit>().state == ThemeMode.dark;
++    final initial = (user?.name.trim().isNotEmpty ?? false)
++        ? user!.name.trim().characters.first
++        : '?';
+ 
+     return SafeArea(
+-      child: Padding(
++      child: SingleChildScrollView(
+         padding: EdgeInsets.symmetric(horizontal: 24.w),
+-        child: FutureBuilder<UserModel?>(
+-          future: _user,
+-          builder: (context, snapshot) {
+-            final user = snapshot.data;
+-            final initial = (user?.name.trim().isNotEmpty ?? false)
+-                ? user!.name.trim().characters.first
+-                : '?';
+-
+-            return Column(
+-              children: [
+-                SizedBox(height: 32.h),
+-                Container(
+-                  width: 88.r,
+-                  height: 88.r,
+-                  alignment: Alignment.center,
+-                  decoration: BoxDecoration(
+-                    shape: BoxShape.circle,
+-                    gradient: palette.primaryGradient,
+-                  ),
+-                  child: Text(
+-                    initial,
+-                    style: AppTextStyles.authTitle(
+-                      context,
+-                    ).copyWith(color: palette.onPrimary),
+-                  ),
+-                ),
+-                SizedBox(height: 16.h),
+-                Text(user?.name ?? '', style: AppTextStyles.cardTitle(context)),
+-                SizedBox(height: 4.h),
+-                Text(
+-                  user?.email ?? '',
+-                  style: AppTextStyles.cardDescription(context),
+-                ),
+-                if (user != null) ...[
+-                  SizedBox(height: 12.h),
++        child: Column(
++          crossAxisAlignment: CrossAxisAlignment.start,
++          children: [
++            SizedBox(height: 32.h),
++            Center(
++              child: Column(
++                children: [
+                   Container(
+-                    padding: EdgeInsets.symmetric(
+-                      horizontal: 14.w,
+-                      vertical: 6.h,
+-                    ),
++                    width: 88.r,
++                    height: 88.r,
++                    alignment: Alignment.center,
+                     decoration: BoxDecoration(
+-                      color: palette.brand.withValues(alpha: 0.12),
+-                      borderRadius: BorderRadius.circular(20.r),
++                      shape: BoxShape.circle,
++                      gradient: palette.primaryGradient,
+                     ),
+                     child: Text(
+-                      _roleLabel(strings, user.role),
+-                      style: AppTextStyles.link(
++                      initial,
++                      style: AppTextStyles.authTitle(
+                         context,
+-                      ).copyWith(color: palette.brand),
++                      ).copyWith(color: palette.onPrimary),
+                     ),
+                   ),
++                  SizedBox(height: 16.h),
++                  Text(
++                    user?.name ?? '',
++                    style: AppTextStyles.cardTitle(context),
++                  ),
++                  if (user != null) ...[
++                    SizedBox(height: 10.h),
++                    Container(
++                      padding: EdgeInsets.symmetric(
++                        horizontal: 14.w,
++                        vertical: 6.h,
++                      ),
++                      decoration: BoxDecoration(
++                        color: palette.brand.withValues(alpha: 0.12),
++                        borderRadius: BorderRadius.circular(20.r),
++                      ),
++                      child: Text(
++                        _roleLabel(strings, user.role),
++                        style: AppTextStyles.link(
++                          context,
++                        ).copyWith(color: palette.brand),
++                      ),
++                    ),
++                  ],
++                ],
++              ),
++            ),
++            if (user != null) ...[
++              SizedBox(height: 28.h),
++              _SectionLabel(strings.accountInfo),
++              SizedBox(height: 10.h),
++              _Card(
++                children: [
++                  if (user.username.isNotEmpty)
++                    _InfoRow(
++                      icon: SolarIconsOutline.hashtag,
++                      label: strings.usernameLabel,
++                      value: user.username,
++                    ),
++                  if (user.email.isNotEmpty)
++                    _InfoRow(
++                      icon: SolarIconsOutline.letter,
++                      label: strings.email,
++                      value: user.email,
++                    ),
++                  if (user.phone.isNotEmpty)
++                    _InfoRow(
++                      icon: SolarIconsOutline.phone,
++                      label: strings.phone,
++                      value: user.phone,
++                    ),
+                 ],
+-                const Spacer(),
+-                AppButton(
+-                  label: strings.logout,
+-                  variant: AppButtonVariant.outlined,
+-                  trailingIcon: SolarIconsOutline.logout,
+-                  height: 58.h,
+-                  radius: 18.r,
+-                  onPressed: _logout,
++              ),
++            ],
++            SizedBox(height: 24.h),
++            _SectionLabel(strings.settingsTitle),
++            SizedBox(height: 10.h),
++            _Card(
++              children: [
++                _SettingRow(
++                  title: strings.appearance,
++                  subtitle: isDark ? strings.darkMode : strings.lightMode,
++                  control: const ThemeToggleButton(),
++                ),
++                _SettingRow(
++                  title: strings.languageLabel,
++                  subtitle: strings.isArabic ? strings.arabic : strings.english,
++                  control: const LanguageToggleButton(),
+                 ),
+-                SizedBox(height: 24.h),
+               ],
+-            );
+-          },
++            ),
++            SizedBox(height: 32.h),
++            AppButton(
++              label: strings.logout,
++              variant: AppButtonVariant.outlined,
++              trailingIcon: SolarIconsOutline.logout,
++              height: 58.h,
++              radius: 18.r,
++              onPressed: _logout,
++            ),
++            SizedBox(height: 24.h),
++          ],
+         ),
+       ),
+     );
+   }
+ }
++
++class _SectionLabel extends StatelessWidget {
++  final String text;
++
++  const _SectionLabel(this.text);
++
++  @override
++  Widget build(BuildContext context) {
++    return Text(
++      text,
++      style: AppTextStyles.cardTitle(
++        context,
++      ).copyWith(fontSize: 16.sp, fontWeight: FontWeight.w700),
++    );
++  }
++}
++
++/// Rounded surface that lays its rows out with dividers in between.
++class _Card extends StatelessWidget {
++  final List<Widget> children;
++
++  const _Card({required this.children});
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++
++    return Container(
++      width: double.infinity,
++      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
++      decoration: BoxDecoration(
++        color: palette.card,
++        borderRadius: BorderRadius.circular(18.r),
++        border: Border.all(color: palette.border),
++      ),
++      child: Column(
++        children: [
++          for (var i = 0; i < children.length; i++) ...[
++            if (i > 0) Divider(height: 1, color: palette.border),
++            children[i],
++          ],
++        ],
++      ),
++    );
++  }
++}
++
++class _InfoRow extends StatelessWidget {
++  final IconData icon;
++  final String label;
++  final String value;
++
++  const _InfoRow({
++    required this.icon,
++    required this.label,
++    required this.value,
++  });
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++
++    return Padding(
++      padding: EdgeInsets.symmetric(vertical: 14.h),
++      child: Row(
++        spacing: 14.w,
++        children: [
++          Icon(icon, size: 22.r, color: palette.textSecondary),
++          Expanded(
++            child: Column(
++              crossAxisAlignment: CrossAxisAlignment.start,
++              spacing: 2.h,
++              children: [
++                Text(
++                  label,
++                  style: AppTextStyles.caption(
++                    context,
++                  ).copyWith(fontSize: 12.sp),
++                ),
++                Text(
++                  value,
++                  style: AppTextStyles.fieldText(
++                    context,
++                  ).copyWith(fontSize: 14.sp),
++                ),
++              ],
++            ),
++          ),
++        ],
++      ),
++    );
++  }
++}
++
++class _SettingRow extends StatelessWidget {
++  final String title;
++  final String subtitle;
++  final Widget control;
++
++  const _SettingRow({
++    required this.title,
++    required this.subtitle,
++    required this.control,
++  });
++
++  @override
++  Widget build(BuildContext context) {
++    return Padding(
++      padding: EdgeInsets.symmetric(vertical: 12.h),
++      child: Row(
++        spacing: 14.w,
++        children: [
++          Expanded(
++            child: Column(
++              crossAxisAlignment: CrossAxisAlignment.start,
++              spacing: 2.h,
++              children: [
++                Text(title, style: AppTextStyles.fieldLabel(context)),
++                Text(
++                  subtitle,
++                  style: AppTextStyles.caption(
++                    context,
++                  ).copyWith(fontSize: 12.sp),
++                ),
++              ],
++            ),
++          ),
++          control,
++        ],
++      ),
++    );
++  }
++}
+diff --git a/lib/feats/orders/checkout/address_form_controller.dart b/lib/feats/orders/checkout/address_form_controller.dart
+index dcc5d09..63f559a 100644
+--- a/lib/feats/orders/checkout/address_form_controller.dart
++++ b/lib/feats/orders/checkout/address_form_controller.dart
+@@ -15,17 +15,34 @@ class AddressFormController {
+ 
+   static final RegExp _egyptianMobile = RegExp(r'^01[0125][0-9]{8}$');
+ 
+-  /// Pre-fills name/phone from the saved profile, without overwriting
+-  /// anything the customer already typed.
++  /// Pre-fills name/phone from the profile, without overwriting anything the
++  /// customer already typed.
+   void prefillFrom(UserModel user) {
+     if (name.text.isEmpty) name.text = user.name;
+-    if (phone.text.isEmpty) {
+-      var digits = user.phone.replaceAll(RegExp(r'\D'), '');
+-      if (digits.startsWith('20') && digits.length == 12) {
+-        digits = '0${digits.substring(2)}';
+-      }
+-      if (_egyptianMobile.hasMatch(digits)) phone.text = digits;
++    if (phone.text.isEmpty) phone.text = _egyptianPhone(user.phone) ?? '';
++  }
++
++  /// Pre-fills from the last used address. Name/phone are only taken from it
++  /// when the profile didn't provide them.
++  void prefillFromAddress(ShippingAddress saved) {
++    if (name.text.isEmpty) name.text = saved.fullName;
++    if (phone.text.isEmpty) phone.text = saved.phone;
++    if (city.text.isEmpty) city.text = saved.city;
++    if (address.text.isEmpty) address.text = saved.address;
++    governorate.value ??= saved.governorate;
++  }
++
++  bool get hasPhone => phone.text.isNotEmpty;
++
++  /// Normalizes +20 / 20 / 10-digit forms to the local 01XXXXXXXXX format.
++  static String? _egyptianPhone(String raw) {
++    var digits = raw.replaceAll(RegExp(r'\D'), '');
++    if (digits.startsWith('0020')) digits = digits.substring(4);
++    if (digits.startsWith('20') && digits.length == 12) {
++      digits = digits.substring(2);
+     }
++    if (digits.length == 10 && digits.startsWith('1')) digits = '0$digits';
++    return _egyptianMobile.hasMatch(digits) ? digits : null;
+   }
+ 
+   /// Returns the address when every field is valid, otherwise null (and the
+diff --git a/lib/feats/orders/checkout/checkout_page.dart b/lib/feats/orders/checkout/checkout_page.dart
+index 049007c..2367cc2 100644
+--- a/lib/feats/orders/checkout/checkout_page.dart
++++ b/lib/feats/orders/checkout/checkout_page.dart
+@@ -19,6 +19,7 @@ import '../data/logic/checkout_cubit.dart';
+ import '../data/logic/checkout_state.dart';
+ import '../data/models/checkout_args.dart';
+ import '../data/repo/orders_repo.dart';
++import '../data/storage/saved_address_store.dart';
+ import 'address_form_controller.dart';
+ import 'widgets/address_step.dart';
+ import 'widgets/checkout_stepper.dart';
+@@ -58,9 +59,24 @@ class _CheckoutViewState extends State<_CheckoutView> {
+   }
+ 
+   Future<void> _prefill() async {
+-    final user = await getIt<AuthRepo>().getSavedUser();
+-    if (!mounted || user == null) return;
+-    _form.prefillFrom(user);
++    final auth = getIt<AuthRepo>();
++
++    // 1) Account data we already have on the device.
++    final saved = await auth.getSavedUser();
++    if (!mounted) return;
++    if (saved != null) _form.prefillFrom(saved);
++
++    // 2) Last used address (governorate / city / street).
++    final lastAddress = await SavedAddressStore.read();
++    if (!mounted) return;
++    if (lastAddress != null) _form.prefillFromAddress(lastAddress);
++
++    // 3) The login response may not include the phone: ask /auth/me once.
++    if (!_form.hasPhone) {
++      final fresh = await auth.refreshSavedUser();
++      if (!mounted || fresh == null) return;
++      _form.prefillFrom(fresh);
++    }
+   }
+ 
+   @override
+diff --git a/lib/feats/orders/checkout/widgets/address_step.dart b/lib/feats/orders/checkout/widgets/address_step.dart
+index cec938a..afa32ea 100644
+--- a/lib/feats/orders/checkout/widgets/address_step.dart
++++ b/lib/feats/orders/checkout/widgets/address_step.dart
+@@ -61,7 +61,7 @@ class _GovernorateField extends StatelessWidget {
+ 
+   const _GovernorateField({required this.notifier});
+ 
+-  Future<void> _pick(BuildContext context, FormFieldState<String> field) async {
++  Future<void> _pick(BuildContext context, String? current) async {
+     FocusScope.of(context).unfocus();
+     final picked = await showModalBottomSheet<String>(
+       context: context,
+@@ -71,81 +71,99 @@ class _GovernorateField extends StatelessWidget {
+       shape: RoundedRectangleBorder(
+         borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+       ),
+-      builder: (_) => _GovernorateSheet(selected: field.value),
++      builder: (_) => _GovernorateSheet(selected: current),
+     );
+-    if (picked == null) return;
+-    notifier.value = picked;
+-    field.didChange(picked);
++    if (picked != null) notifier.value = picked;
+   }
+ 
++  @override
++  Widget build(BuildContext context) {
++    final strings = AppStrings.of(context);
++
++    // Rebuilt with a new key whenever the value changes (picked by the user or
++    // pre-filled asynchronously) so FormField picks up the new initialValue.
++    return ValueListenableBuilder<String?>(
++      valueListenable: notifier,
++      builder: (context, value, _) => FormField<String>(
++        key: ValueKey(value),
++        initialValue: value,
++        validator: (selected) =>
++            selected == null ? strings.fieldRequired : null,
++        builder: (field) =>
++            _FieldBody(field: field, onTap: () => _pick(context, value)),
++      ),
++    );
++  }
++}
++
++class _FieldBody extends StatelessWidget {
++  final FormFieldState<String> field;
++  final VoidCallback onTap;
++
++  const _FieldBody({required this.field, required this.onTap});
++
+   @override
+   Widget build(BuildContext context) {
+     final palette = context.colors;
+     final strings = AppStrings.of(context);
++    final selected = EgyptGovernorates.byArabicName(field.value);
++    final hasError = field.hasError;
+ 
+-    return FormField<String>(
+-      initialValue: notifier.value,
+-      validator: (value) => value == null ? strings.fieldRequired : null,
+-      builder: (field) {
+-        final selected = EgyptGovernorates.byArabicName(field.value);
+-        final hasError = field.hasError;
+-        final borderColor = hasError ? palette.error : palette.border;
+-
+-        return Column(
+-          crossAxisAlignment: CrossAxisAlignment.start,
+-          spacing: 6.h,
+-          children: [
+-            Semantics(
+-              button: true,
+-              label: strings.governorate,
+-              child: GestureDetector(
+-                onTap: () => _pick(context, field),
+-                behavior: HitTestBehavior.opaque,
+-                child: Container(
+-                  height: 56.h,
+-                  padding: EdgeInsets.symmetric(horizontal: 16.w),
+-                  decoration: BoxDecoration(
+-                    color: palette.fieldFill,
+-                    borderRadius: BorderRadius.circular(16.r),
+-                    border: Border.all(color: borderColor),
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.start,
++      spacing: 6.h,
++      children: [
++        Semantics(
++          button: true,
++          label: strings.governorate,
++          child: GestureDetector(
++            onTap: onTap,
++            behavior: HitTestBehavior.opaque,
++            child: Container(
++              height: 56.h,
++              padding: EdgeInsets.symmetric(horizontal: 16.w),
++              decoration: BoxDecoration(
++                color: palette.fieldFill,
++                borderRadius: BorderRadius.circular(16.r),
++                border: Border.all(
++                  color: hasError ? palette.error : palette.border,
++                ),
++              ),
++              child: Row(
++                spacing: 12.w,
++                children: [
++                  Icon(
++                    SolarIconsOutline.map,
++                    size: 22.r,
++                    color: palette.textSecondary,
+                   ),
+-                  child: Row(
+-                    spacing: 12.w,
+-                    children: [
+-                      Icon(
+-                        SolarIconsOutline.map,
+-                        size: 22.r,
+-                        color: palette.textSecondary,
+-                      ),
+-                      Expanded(
+-                        child: Text(
+-                          selected?.label(strings.isArabic) ??
+-                              strings.selectGovernorate,
+-                          style: selected == null
+-                              ? AppTextStyles.fieldHint(context)
+-                              : AppTextStyles.fieldText(context),
+-                        ),
+-                      ),
+-                      Icon(
+-                        Icons.keyboard_arrow_down_rounded,
+-                        color: palette.textSecondary,
+-                      ),
+-                    ],
++                  Expanded(
++                    child: Text(
++                      selected?.label(strings.isArabic) ??
++                          strings.selectGovernorate,
++                      style: selected == null
++                          ? AppTextStyles.fieldHint(context)
++                          : AppTextStyles.fieldText(context),
++                    ),
+                   ),
+-                ),
++                  Icon(
++                    Icons.keyboard_arrow_down_rounded,
++                    color: palette.textSecondary,
++                  ),
++                ],
+               ),
+             ),
+-            if (hasError)
+-              Padding(
+-                padding: EdgeInsets.symmetric(horizontal: 16.w),
+-                child: Text(
+-                  field.errorText!,
+-                  style: AppTextStyles.fieldError(context),
+-                ),
+-              ),
+-          ],
+-        );
+-      },
++          ),
++        ),
++        if (hasError)
++          Padding(
++            padding: EdgeInsets.symmetric(horizontal: 16.w),
++            child: Text(
++              field.errorText!,
++              style: AppTextStyles.fieldError(context),
++            ),
++          ),
++      ],
+     );
+   }
+ }
+diff --git a/lib/feats/orders/data/logic/checkout_cubit.dart b/lib/feats/orders/data/logic/checkout_cubit.dart
+index b2f303a..4fb1bf5 100644
+--- a/lib/feats/orders/data/logic/checkout_cubit.dart
++++ b/lib/feats/orders/data/logic/checkout_cubit.dart
+@@ -5,6 +5,7 @@ import '../models/create_order_request.dart';
+ import '../models/shipping_address.dart';
+ import '../models/shipping_type.dart';
+ import '../repo/orders_repo.dart';
++import '../storage/saved_address_store.dart';
+ import 'checkout_state.dart';
+ 
+ class CheckoutCubit extends Cubit<CheckoutState> {
+@@ -97,12 +98,15 @@ class CheckoutCubit extends Cubit<CheckoutState> {
+           failure: failure,
+         ),
+       ),
+-      (order) => emit(
+-        state.copyWith(
+-          submitStatus: CheckoutSubmitStatus.success,
+-          result: order,
+-        ),
+-      ),
++      (order) {
++        SavedAddressStore.save(address);
++        emit(
++          state.copyWith(
++            submitStatus: CheckoutSubmitStatus.success,
++            result: order,
++          ),
++        );
++      },
+     );
+   }
+ }
+diff --git a/lib/feats/orders/data/models/shipping_address.dart b/lib/feats/orders/data/models/shipping_address.dart
+index bb4f548..cd74498 100644
+--- a/lib/feats/orders/data/models/shipping_address.dart
++++ b/lib/feats/orders/data/models/shipping_address.dart
+@@ -7,6 +7,17 @@ class ShippingAddress {
+     required this.address,
+   });
+ 
++  factory ShippingAddress.fromJson(Map<String, dynamic> json) {
++    String text(String key) => (json[key] as String?) ?? '';
++    return ShippingAddress(
++      fullName: text('fullName'),
++      phone: text('phone'),
++      governorate: text('governorate'),
++      city: text('city'),
++      address: text('address'),
++    );
++  }
++
+   final String fullName;
+   final String phone;
+   final String governorate;
+diff --git a/lib/feats/orders/data/storage/saved_address_store.dart b/lib/feats/orders/data/storage/saved_address_store.dart
+new file mode 100644
+index 0000000..51753b1
+--- /dev/null
++++ b/lib/feats/orders/data/storage/saved_address_store.dart
+@@ -0,0 +1,30 @@
++import 'dart:convert';
++import 'package:shared_preferences/shared_preferences.dart';
++import '../models/shipping_address.dart';
++
++/// Remembers the last shipping address so the next checkout is pre-filled.
++class SavedAddressStore {
++  SavedAddressStore._();
++
++  static const String _key = 'last_shipping_address';
++
++  static Future<ShippingAddress?> read() async {
++    try {
++      final prefs = await SharedPreferences.getInstance();
++      final raw = prefs.getString(_key);
++      if (raw == null) return null;
++      final json = jsonDecode(raw);
++      if (json is! Map<String, dynamic>) return null;
++      return ShippingAddress.fromJson(json);
++    } catch (_) {
++      return null;
++    }
++  }
++
++  static Future<void> save(ShippingAddress address) async {
++    try {
++      final prefs = await SharedPreferences.getInstance();
++      await prefs.setString(_key, jsonEncode(address.toJson()));
++    } catch (_) {}
++  }
++}
+diff --git a/lib/feats/products/widgets/color_selector.dart b/lib/feats/products/widgets/color_selector.dart
+index 9667937..308d246 100644
+--- a/lib/feats/products/widgets/color_selector.dart
++++ b/lib/feats/products/widgets/color_selector.dart
+@@ -168,7 +168,6 @@ class _ColorPill extends StatelessWidget {
+           curve: Curves.easeOut,
+           height: 44.r,
+           padding: EdgeInsets.symmetric(horizontal: 16.w),
+-          alignment: Alignment.center,
+           decoration: BoxDecoration(
+             color: selected ? palette.brand : palette.card,
+             borderRadius: BorderRadius.circular(22.r),
+@@ -176,13 +175,19 @@ class _ColorPill extends StatelessWidget {
+               color: selected ? palette.brand : palette.border,
+             ),
+           ),
+-          child: Text(
+-            label,
+-            style: AppTextStyles.caption(context).copyWith(
+-              fontSize: 13.sp,
+-              fontWeight: FontWeight.w700,
+-              color: selected ? palette.onBrand : palette.brand,
+-            ),
++          // Min-size Row instead of `alignment`, so the pill hugs its label.
++          child: Row(
++            mainAxisSize: MainAxisSize.min,
++            children: [
++              Text(
++                label,
++                style: AppTextStyles.caption(context).copyWith(
++                  fontSize: 13.sp,
++                  fontWeight: FontWeight.w700,
++                  color: selected ? palette.onBrand : palette.brand,
++                ),
++              ),
++            ],
+           ),
+         ),
+       ),
+diff --git a/lib/feats/products/widgets/size_selector.dart b/lib/feats/products/widgets/size_selector.dart
+index fa28cc5..f2ed21e 100644
+--- a/lib/feats/products/widgets/size_selector.dart
++++ b/lib/feats/products/widgets/size_selector.dart
+@@ -1,9 +1,9 @@
+ import 'package:flutter/material.dart';
++import 'package:flutter/services.dart';
+ import 'package:arab_ora_app/core/const/app_text_styles.dart';
+ import 'package:arab_ora_app/core/localization/app_strings.dart';
+ import 'package:arab_ora_app/core/theme/app_palette.dart';
+ import 'package:arab_ora_app/core/utils/responsive_extension.dart';
+-
+ import '../../home/shell/home_colors.dart';
+ 
+ class SizeSelector extends StatelessWidget {
+@@ -20,27 +20,46 @@ class SizeSelector extends StatelessWidget {
+ 
+   @override
+   Widget build(BuildContext context) {
++    final palette = context.colors;
+     final strings = AppStrings.of(context);
+ 
+     return Column(
+       crossAxisAlignment: CrossAxisAlignment.start,
+-      spacing: 12.h,
++      spacing: 14.h,
+       children: [
+-        Text(
+-          strings.productSizes,
+-          style: AppTextStyles.cardTitle(
+-            context,
+-          ).copyWith(fontSize: 16.sp, fontWeight: FontWeight.w700),
++        Row(
++          spacing: 8.w,
++          children: [
++            Text(
++              strings.productSizes,
++              style: AppTextStyles.cardTitle(
++                context,
++              ).copyWith(fontSize: 16.sp, fontWeight: FontWeight.w700),
++            ),
++            if (selected != null)
++              Flexible(
++                child: Text(
++                  selected!,
++                  overflow: TextOverflow.ellipsis,
++                  style: AppTextStyles.caption(
++                    context,
++                  ).copyWith(fontSize: 13.sp, color: palette.textSecondary),
++                ),
++              ),
++          ],
+         ),
+         Wrap(
+-          spacing: 10.w,
+-          runSpacing: 10.h,
++          spacing: 12.w,
++          runSpacing: 12.h,
+           children: [
+             for (final size in sizes)
+-              _SizeBox(
++              _SizeTile(
+                 label: size,
+                 selected: size == selected,
+-                onTap: () => onSelected(size),
++                onTap: () {
++                  HapticFeedback.selectionClick();
++                  onSelected(size);
++                },
+               ),
+           ],
+         ),
+@@ -49,12 +68,12 @@ class SizeSelector extends StatelessWidget {
+   }
+ }
+ 
+-class _SizeBox extends StatelessWidget {
++class _SizeTile extends StatelessWidget {
+   final String label;
+   final bool selected;
+   final VoidCallback onTap;
+ 
+-  const _SizeBox({
++  const _SizeTile({
+     required this.label,
+     required this.selected,
+     required this.onTap,
+@@ -63,6 +82,7 @@ class _SizeBox extends StatelessWidget {
+   @override
+   Widget build(BuildContext context) {
+     final palette = context.colors;
++    final side = 56.r;
+ 
+     return Semantics(
+       button: true,
+@@ -72,28 +92,75 @@ class _SizeBox extends StatelessWidget {
+       child: GestureDetector(
+         onTap: onTap,
+         behavior: HitTestBehavior.opaque,
+-        child: AnimatedContainer(
+-          duration: const Duration(milliseconds: 180),
+-          curve: Curves.easeOut,
+-          constraints: BoxConstraints(minWidth: 52.r),
+-          height: 48.r,
+-          padding: EdgeInsets.symmetric(horizontal: 14.w),
+-          alignment: Alignment.center,
+-          decoration: BoxDecoration(
+-            color: selected ? palette.brand : palette.card,
+-            borderRadius: BorderRadius.circular(14.r),
+-            border: Border.all(
+-              color: selected ? palette.brand : palette.border,
+-              width: selected ? 1.6 : 1,
+-            ),
+-          ),
+-          child: Text(
+-            label,
+-            style: AppTextStyles.caption(context).copyWith(
+-              fontSize: 14.sp,
+-              fontWeight: FontWeight.w700,
+-              color: selected ? palette.onBrand : palette.brand,
+-            ),
++        child: AnimatedScale(
++          scale: selected ? 1.06 : 1,
++          duration: const Duration(milliseconds: 200),
++          curve: Curves.easeOutBack,
++          child: Stack(
++            clipBehavior: Clip.none,
++            children: [
++              AnimatedContainer(
++                duration: const Duration(milliseconds: 200),
++                curve: Curves.easeOut,
++                constraints: BoxConstraints(minWidth: side, minHeight: side),
++                padding: EdgeInsets.symmetric(horizontal: 12.w),
++                decoration: BoxDecoration(
++                  color: selected ? palette.brand : palette.card,
++                  borderRadius: BorderRadius.circular(18.r),
++                  border: Border.all(
++                    color: selected ? palette.brand : palette.border,
++                  ),
++                  boxShadow: selected
++                      ? [
++                          BoxShadow(
++                            color: palette.brand.withValues(alpha: 0.35),
++                            blurRadius: 14,
++                            offset: const Offset(0, 6),
++                          ),
++                        ]
++                      : null,
++                ),
++                // A min-size Row (instead of `alignment`) keeps the tile as
++                // wide as its label instead of stretching to the full row.
++                child: Row(
++                  mainAxisSize: MainAxisSize.min,
++                  mainAxisAlignment: MainAxisAlignment.center,
++                  children: [
++                    Text(
++                      label,
++                      style: AppTextStyles.cardTitle(context).copyWith(
++                        fontSize: 16.sp,
++                        fontWeight: FontWeight.w800,
++                        color: selected ? palette.onBrand : palette.text,
++                      ),
++                    ),
++                  ],
++                ),
++              ),
++              PositionedDirectional(
++                top: -6.r,
++                end: -6.r,
++                child: AnimatedScale(
++                  scale: selected ? 1 : 0,
++                  duration: const Duration(milliseconds: 200),
++                  curve: Curves.easeOutBack,
++                  child: Container(
++                    width: 20.r,
++                    height: 20.r,
++                    decoration: BoxDecoration(
++                      color: palette.accent,
++                      shape: BoxShape.circle,
++                      border: Border.all(color: palette.background, width: 2),
++                    ),
++                    child: Icon(
++                      Icons.check_rounded,
++                      size: 12.r,
++                      color: Colors.white,
++                    ),
++                  ),
++                ),
++              ),
++            ],
+           ),
+         ),
+       ),
+-- 
+2.43.0
+

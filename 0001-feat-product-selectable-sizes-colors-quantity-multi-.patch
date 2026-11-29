@@ -1,0 +1,3017 @@
+From 6737ffb1cdda1c49e92efcd1bcb092388273d325 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 28 Nov 2026 18:08:22 +0000
+Subject: [PATCH] feat(product): selectable sizes/colors/quantity + multi-step
+ checkout flow
+
+- Product details: selectable size & color (with fallbacks when the API
+  returns none), quantity stepper, sticky purchase bar
+- New orders feature: 4-step checkout (review, address, shipping & payment,
+  confirm) + success screen
+- OrdersRepo with a mock implementation (useMockOrders in orders_di.dart) and
+  a real POST /orders implementation matching the Postman collection
+- Strings (AR/EN), routes, DI
+---
+ lib/core/di/injection.dart                    |   3 +
+ lib/core/di/orders_di.dart                    |  19 ++
+ lib/core/localization/app_strings.dart        |  58 ++++
+ lib/core/routing/app_router.dart              |   9 +
+ lib/core/routing/app_routes.dart              |   1 +
+ lib/feats/home/shell/home_colors.dart         |   4 +
+ .../checkout/address_form_controller.dart     |  53 ++++
+ lib/feats/orders/checkout/checkout_page.dart  | 282 ++++++++++++++++++
+ .../orders/checkout/widgets/address_step.dart | 219 ++++++++++++++
+ .../checkout/widgets/checkout_common.dart     | 235 +++++++++++++++
+ .../checkout/widgets/checkout_stepper.dart    |  68 +++++
+ .../orders/checkout/widgets/confirm_step.dart | 108 +++++++
+ .../checkout/widgets/delivery_step.dart       |  62 ++++
+ .../checkout/widgets/order_item_tile.dart     | 122 ++++++++
+ .../checkout/widgets/order_success_view.dart  | 111 +++++++
+ .../orders/checkout/widgets/review_step.dart  |  51 ++++
+ .../orders/data/logic/checkout_cubit.dart     | 108 +++++++
+ .../orders/data/logic/checkout_state.dart     |  68 +++++
+ .../orders/data/models/checkout_args.dart     |  18 ++
+ .../data/models/create_order_request.dart     |  56 ++++
+ .../data/models/egypt_governorates.dart       |  51 ++++
+ .../orders/data/models/order_result.dart      |  17 ++
+ .../orders/data/models/shipping_address.dart  |  23 ++
+ .../orders/data/models/shipping_type.dart     |  22 ++
+ .../orders/data/repo/mock_orders_repo.dart    |  17 ++
+ lib/feats/orders/data/repo/orders_repo.dart   |   7 +
+ .../orders/data/repo/orders_repo_impl.dart    |  28 ++
+ .../data/logic/product_details_cubit.dart     |  41 ++-
+ .../data/logic/product_details_state.dart     |  21 ++
+ .../products/data/models/product_options.dart | 114 +++++++
+ .../details/product_details_page.dart         |  89 +++++-
+ .../products/widgets/color_selector.dart      | 191 ++++++++++++
+ lib/feats/products/widgets/option_chips.dart  |  51 ----
+ lib/feats/products/widgets/purchase_bar.dart  |  82 +++++
+ .../products/widgets/quantity_stepper.dart    |  77 +++++
+ lib/feats/products/widgets/size_selector.dart | 102 +++++++
+ 36 files changed, 2520 insertions(+), 68 deletions(-)
+ create mode 100644 lib/core/di/orders_di.dart
+ create mode 100644 lib/feats/orders/checkout/address_form_controller.dart
+ create mode 100644 lib/feats/orders/checkout/checkout_page.dart
+ create mode 100644 lib/feats/orders/checkout/widgets/address_step.dart
+ create mode 100644 lib/feats/orders/checkout/widgets/checkout_common.dart
+ create mode 100644 lib/feats/orders/checkout/widgets/checkout_stepper.dart
+ create mode 100644 lib/feats/orders/checkout/widgets/confirm_step.dart
+ create mode 100644 lib/feats/orders/checkout/widgets/delivery_step.dart
+ create mode 100644 lib/feats/orders/checkout/widgets/order_item_tile.dart
+ create mode 100644 lib/feats/orders/checkout/widgets/order_success_view.dart
+ create mode 100644 lib/feats/orders/checkout/widgets/review_step.dart
+ create mode 100644 lib/feats/orders/data/logic/checkout_cubit.dart
+ create mode 100644 lib/feats/orders/data/logic/checkout_state.dart
+ create mode 100644 lib/feats/orders/data/models/checkout_args.dart
+ create mode 100644 lib/feats/orders/data/models/create_order_request.dart
+ create mode 100644 lib/feats/orders/data/models/egypt_governorates.dart
+ create mode 100644 lib/feats/orders/data/models/order_result.dart
+ create mode 100644 lib/feats/orders/data/models/shipping_address.dart
+ create mode 100644 lib/feats/orders/data/models/shipping_type.dart
+ create mode 100644 lib/feats/orders/data/repo/mock_orders_repo.dart
+ create mode 100644 lib/feats/orders/data/repo/orders_repo.dart
+ create mode 100644 lib/feats/orders/data/repo/orders_repo_impl.dart
+ create mode 100644 lib/feats/products/data/models/product_options.dart
+ create mode 100644 lib/feats/products/widgets/color_selector.dart
+ delete mode 100644 lib/feats/products/widgets/option_chips.dart
+ create mode 100644 lib/feats/products/widgets/purchase_bar.dart
+ create mode 100644 lib/feats/products/widgets/quantity_stepper.dart
+ create mode 100644 lib/feats/products/widgets/size_selector.dart
+
+diff --git a/lib/core/di/injection.dart b/lib/core/di/injection.dart
+index fc17ddf..ccce219 100644
+--- a/lib/core/di/injection.dart
++++ b/lib/core/di/injection.dart
+@@ -2,11 +2,13 @@ import 'package:connectivity_plus/connectivity_plus.dart';
+ import 'package:dio/dio.dart';
+ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+ import 'package:get_it/get_it.dart';
++
+ import '../network/api_caller.dart';
+ import '../network/dio_factory.dart';
+ import '../network/network_info.dart';
+ import '../storage/secure_storage_service.dart';
+ import 'auth_di.dart';
++import 'orders_di.dart';
+ import 'products_di.dart';
+ 
+ final GetIt getIt = GetIt.instance;
+@@ -28,4 +30,5 @@ Future<void> setupDependencies() async {
+ 
+   registerAuthDependencies(getIt);
+   registerProductsDependencies(getIt);
++  registerOrdersDependencies(getIt);
+ }
+diff --git a/lib/core/di/orders_di.dart b/lib/core/di/orders_di.dart
+new file mode 100644
+index 0000000..7fcdf17
+--- /dev/null
++++ b/lib/core/di/orders_di.dart
+@@ -0,0 +1,19 @@
++import 'package:dio/dio.dart';
++import 'package:get_it/get_it.dart';
++
++import '../network/api_caller.dart';
++import '../../feats/orders/data/repo/mock_orders_repo.dart';
++import '../../feats/orders/data/repo/orders_repo.dart';
++import '../../feats/orders/data/repo/orders_repo_impl.dart';
++
++/// Flip to `false` once the backend is ready to receive real orders from the
++/// app. While `true`, "Place order" only simulates success and nothing is sent.
++const bool useMockOrders = true;
++
++void registerOrdersDependencies(GetIt getIt) {
++  getIt.registerLazySingleton<OrdersRepo>(
++    () => useMockOrders
++        ? MockOrdersRepo()
++        : OrdersRepoImpl(getIt<Dio>(), getIt<ApiCaller>()),
++  );
++}
+diff --git a/lib/core/localization/app_strings.dart b/lib/core/localization/app_strings.dart
+index f4cd527..b1e9955 100644
+--- a/lib/core/localization/app_strings.dart
++++ b/lib/core/localization/app_strings.dart
+@@ -217,6 +217,64 @@ class AppStrings {
+   String get productDetailsFailed =>
+       _t('تعذر تحميل باقي التفاصيل', "Couldn't load more details");
+ 
++  String get total => _t('الإجمالي', 'Total');
++  String get buyNow => _t('اشتري الآن', 'Buy now');
++  String get quantity => _t('الكمية', 'Quantity');
++  String get sizeLabel => _t('المقاس', 'Size');
++  String get colorLabel => _t('اللون', 'Color');
++  String get selectionRequiredTitle =>
++      _t('أكمل اختيارك', 'Complete your selection');
++  String get selectSizeFirst =>
++      _t('اختر المقاس أولاً', 'Please select a size first');
++  String get selectColorFirst =>
++      _t('اختر اللون أولاً', 'Please select a color first');
++
++  String get checkoutTitle => _t('إتمام الشراء', 'Checkout');
++  String get stepReview => _t('المراجعة', 'Review');
++  String get stepAddress => _t('العنوان', 'Address');
++  String get stepShipping => _t('الشحن', 'Shipping');
++  String get stepConfirm => _t('التأكيد', 'Confirm');
++  String get continueLabel => _t('متابعة', 'Continue');
++  String get confirmOrder => _t('تأكيد الطلب', 'Place order');
++  String get edit => _t('تعديل', 'Edit');
++
++  String get reviewOrderTitle => _t('راجع طلبك', 'Review your order');
++  String get shippingAddressTitle => _t('عنوان الشحن', 'Shipping address');
++  String get governorate => _t('المحافظة', 'Governorate');
++  String get selectGovernorate => _t('اختر المحافظة', 'Select governorate');
++  String get cityHint => _t('المدينة / المنطقة', 'City / area');
++  String get streetAddressHint => _t(
++    'العنوان بالتفصيل (الشارع، رقم العمارة، الدور)',
++    'Street address (street, building, floor)',
++  );
++
++  String get deliveryMethodTitle => _t('طريقة الشحن', 'Delivery method');
++  String get shippingStandard => _t('شحن عادي', 'Standard delivery');
++  String get shippingStandardEta =>
++      _t('من 3 إلى 5 أيام عمل', '3 to 5 business days');
++  String get shippingExpress => _t('شحن سريع', 'Express delivery');
++  String get shippingExpressEta => _t('خلال 24 ساعة', 'Within 24 hours');
++  String get shippingFee => _t('الشحن', 'Shipping');
++  String get subtotal => _t('المجموع الفرعي', 'Subtotal');
++
++  String get paymentMethodTitle => _t('طريقة الدفع', 'Payment method');
++  String get payCod => _t('الدفع عند الاستلام', 'Cash on delivery');
++  String get payCodHint => _t(
++    'ادفع نقداً للمندوب عند وصول طلبك',
++    'Pay the courier in cash when your order arrives',
++  );
++  String get payOnline => _t('الدفع الإلكتروني', 'Online payment');
++  String get soon => _t('قريباً', 'Soon');
++
++  String get confirmOrderTitle => _t('تأكيد الطلب', 'Confirm your order');
++  String get orderPlacedTitle => _t('تم تأكيد طلبك!', 'Order placed!');
++  String get orderPlacedSubtitle => _t(
++    'سنوافيك بتحديثات الطلب أولاً بأول حتى يصل إليك',
++    "We'll keep you posted until it reaches you",
++  );
++  String get orderNumberLabel => _t('رقم الطلب', 'Order number');
++  String get continueShopping => _t('متابعة التسوق', 'Continue shopping');
++
+   String get errorNoInternet => _t(
+     'تأكد من اتصالك بالإنترنت وحاول مرة أخرى',
+     'Check your internet connection and try again',
+diff --git a/lib/core/routing/app_router.dart b/lib/core/routing/app_router.dart
+index 86352cf..a17a570 100644
+--- a/lib/core/routing/app_router.dart
++++ b/lib/core/routing/app_router.dart
+@@ -1,6 +1,7 @@
+ import 'package:arab_ora_app/feats/auth/signup/customer_signup_screen.dart';
+ import 'package:flutter/material.dart';
+ import 'package:flutter_bloc/flutter_bloc.dart';
++
+ import '../di/injection.dart';
+ import 'app_routes.dart';
+ import '../../feats/auth/data/logic/auth_cubit.dart';
+@@ -10,6 +11,8 @@ import '../../feats/auth/signup/courier_signup_screen.dart';
+ import '../../feats/auth/signup/merchant_signup_screen.dart';
+ import '../../feats/home/shell/role_shell.dart';
+ import '../../feats/home/shell/role_tabs.dart';
++import '../../feats/orders/checkout/checkout_page.dart';
++import '../../feats/orders/data/models/checkout_args.dart';
+ import '../../feats/onboarding/onboarding_page.dart';
+ import '../../feats/products/data/models/product_model.dart';
+ import '../../feats/products/details/product_details_page.dart';
+@@ -44,6 +47,12 @@ class AppRouter {
+           return _hero(ProductDetailsPage(product: product), settings);
+         }
+         return _fade(const SplashPage(), settings);
++      case AppRoutes.checkout:
++        final args = settings.arguments;
++        if (args is CheckoutArgs) {
++          return _slideFade(CheckoutPage(args: args), settings);
++        }
++        return _fade(const SplashPage(), settings);
+       case AppRoutes.splash:
+       default:
+         return _fade(const SplashPage(), settings);
+diff --git a/lib/core/routing/app_routes.dart b/lib/core/routing/app_routes.dart
+index 561a5e1..83e59d1 100644
+--- a/lib/core/routing/app_routes.dart
++++ b/lib/core/routing/app_routes.dart
+@@ -14,6 +14,7 @@ class AppRoutes {
+   static const String merchantHome = '/home/merchant';
+   static const String courierHome = '/home/courier';
+   static const String productDetails = '/product-details';
++  static const String checkout = '/checkout';
+ 
+   static String homeForRole(String role) {
+     return switch (role) {
+diff --git a/lib/feats/home/shell/home_colors.dart b/lib/feats/home/shell/home_colors.dart
+index f441fbf..73ff15a 100644
+--- a/lib/feats/home/shell/home_colors.dart
++++ b/lib/feats/home/shell/home_colors.dart
+@@ -3,4 +3,8 @@ import 'package:arab_ora_app/core/theme/app_palette.dart';
+ 
+ extension HomeColors on AppPalette {
+   Color get brand => isDark ? text : primary;
++
++  /// Readable foreground to place on top of [brand] (which is light in dark
++  /// mode and navy in light mode).
++  Color get onBrand => isDark ? background : onPrimary;
+ }
+diff --git a/lib/feats/orders/checkout/address_form_controller.dart b/lib/feats/orders/checkout/address_form_controller.dart
+new file mode 100644
+index 0000000..dcc5d09
+--- /dev/null
++++ b/lib/feats/orders/checkout/address_form_controller.dart
+@@ -0,0 +1,53 @@
++import 'package:flutter/material.dart';
++
++import '../../auth/data/models/user_model.dart';
++import '../data/models/shipping_address.dart';
++
++/// Owns the address form's state so it survives moving between checkout steps
++/// (the step widgets get rebuilt, the controller doesn't).
++class AddressFormController {
++  final GlobalKey<FormState> formKey = GlobalKey<FormState>();
++  final TextEditingController name = TextEditingController();
++  final TextEditingController phone = TextEditingController();
++  final TextEditingController city = TextEditingController();
++  final TextEditingController address = TextEditingController();
++  final ValueNotifier<String?> governorate = ValueNotifier<String?>(null);
++
++  static final RegExp _egyptianMobile = RegExp(r'^01[0125][0-9]{8}$');
++
++  /// Pre-fills name/phone from the saved profile, without overwriting
++  /// anything the customer already typed.
++  void prefillFrom(UserModel user) {
++    if (name.text.isEmpty) name.text = user.name;
++    if (phone.text.isEmpty) {
++      var digits = user.phone.replaceAll(RegExp(r'\D'), '');
++      if (digits.startsWith('20') && digits.length == 12) {
++        digits = '0${digits.substring(2)}';
++      }
++      if (_egyptianMobile.hasMatch(digits)) phone.text = digits;
++    }
++  }
++
++  /// Returns the address when every field is valid, otherwise null (and the
++  /// form shows its inline errors).
++  ShippingAddress? validated() {
++    final valid = formKey.currentState?.validate() ?? false;
++    final selected = governorate.value;
++    if (!valid || selected == null) return null;
++    return ShippingAddress(
++      fullName: name.text.trim(),
++      phone: phone.text.trim(),
++      governorate: selected,
++      city: city.text.trim(),
++      address: address.text.trim(),
++    );
++  }
++
++  void dispose() {
++    name.dispose();
++    phone.dispose();
++    city.dispose();
++    address.dispose();
++    governorate.dispose();
++  }
++}
+diff --git a/lib/feats/orders/checkout/checkout_page.dart b/lib/feats/orders/checkout/checkout_page.dart
+new file mode 100644
+index 0000000..049007c
+--- /dev/null
++++ b/lib/feats/orders/checkout/checkout_page.dart
+@@ -0,0 +1,282 @@
++import 'package:flutter/material.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++import 'package:solar_icons/solar_icons.dart';
++import 'package:arab_ora_app/core/const/app_text_styles.dart';
++import 'package:arab_ora_app/core/di/injection.dart';
++import 'package:arab_ora_app/core/errors/failure_message.dart';
++import 'package:arab_ora_app/core/localization/app_strings.dart';
++import 'package:arab_ora_app/core/routing/app_routes.dart';
++import 'package:arab_ora_app/core/theme/app_palette.dart';
++import 'package:arab_ora_app/core/utils/responsive_extension.dart';
++import 'package:arab_ora_app/core/widgets/app_button.dart';
++import 'package:arab_ora_app/core/widgets/app_snackbar.dart';
++import 'package:arab_ora_app/core/widgets/fade_slide_in.dart';
++
++import '../../auth/data/repo/auth_repo.dart';
++import '../../home/shell/home_colors.dart';
++import '../../products/widgets/circle_icon_button.dart';
++import '../data/logic/checkout_cubit.dart';
++import '../data/logic/checkout_state.dart';
++import '../data/models/checkout_args.dart';
++import '../data/repo/orders_repo.dart';
++import 'address_form_controller.dart';
++import 'widgets/address_step.dart';
++import 'widgets/checkout_stepper.dart';
++import 'widgets/confirm_step.dart';
++import 'widgets/delivery_step.dart';
++import 'widgets/order_success_view.dart';
++import 'widgets/review_step.dart';
++
++class CheckoutPage extends StatelessWidget {
++  final CheckoutArgs args;
++
++  const CheckoutPage({super.key, required this.args});
++
++  @override
++  Widget build(BuildContext context) {
++    return BlocProvider<CheckoutCubit>(
++      create: (_) => CheckoutCubit(getIt<OrdersRepo>(), args),
++      child: const _CheckoutView(),
++    );
++  }
++}
++
++class _CheckoutView extends StatefulWidget {
++  const _CheckoutView();
++
++  @override
++  State<_CheckoutView> createState() => _CheckoutViewState();
++}
++
++class _CheckoutViewState extends State<_CheckoutView> {
++  final AddressFormController _form = AddressFormController();
++
++  @override
++  void initState() {
++    super.initState();
++    _prefill();
++  }
++
++  Future<void> _prefill() async {
++    final user = await getIt<AuthRepo>().getSavedUser();
++    if (!mounted || user == null) return;
++    _form.prefillFrom(user);
++  }
++
++  @override
++  void dispose() {
++    _form.dispose();
++    super.dispose();
++  }
++
++  void _goHome() {
++    Navigator.of(
++      context,
++    ).pushNamedAndRemoveUntil(AppRoutes.customerHome, (route) => false);
++  }
++
++  void _onBack() {
++    final cubit = context.read<CheckoutCubit>();
++    if (cubit.state.isSuccess) {
++      _goHome();
++      return;
++    }
++    if (!cubit.back()) Navigator.of(context).maybePop();
++  }
++
++  void _onPrimary(CheckoutState state) {
++    final cubit = context.read<CheckoutCubit>();
++    switch (state.step) {
++      case CheckoutStep.review:
++      case CheckoutStep.delivery:
++        cubit.next();
++      case CheckoutStep.address:
++        FocusScope.of(context).unfocus();
++        final address = _form.validated();
++        if (address != null) cubit.saveAddress(address);
++      case CheckoutStep.confirm:
++        cubit.submit();
++    }
++  }
++
++  void _onStateChanged(BuildContext context, CheckoutState state) {
++    final strings = AppStrings.of(context);
++    if (state.submitStatus == CheckoutSubmitStatus.failure &&
++        state.failure != null) {
++      AppSnackBar.show(
++        context,
++        type: FailureMessage.snackType(state.failure!),
++        title: FailureMessage.title(strings, state.failure!),
++        message: FailureMessage.message(strings, state.failure!),
++      );
++    }
++  }
++
++  Widget _stepBody(CheckoutState state) {
++    return switch (state.step) {
++      CheckoutStep.review => ReviewStep(state: state),
++      CheckoutStep.address => AddressStep(form: _form),
++      CheckoutStep.delivery => DeliveryStep(state: state),
++      CheckoutStep.confirm => ConfirmStep(state: state),
++    };
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++
++    return BlocConsumer<CheckoutCubit, CheckoutState>(
++      listenWhen: (previous, current) =>
++          previous.submitStatus != current.submitStatus,
++      listener: _onStateChanged,
++      builder: (context, state) {
++        final canPop =
++            !state.isSubmitting &&
++            !state.isSuccess &&
++            state.step == CheckoutStep.review;
++
++        return PopScope(
++          canPop: canPop,
++          onPopInvokedWithResult: (didPop, _) {
++            if (!didPop) _onBack();
++          },
++          child: Scaffold(
++            backgroundColor: palette.background,
++            body: SafeArea(
++              child: state.isSuccess
++                  ? OrderSuccessView(
++                      orderNumber: state.result?.orderNumber,
++                      onContinue: _goHome,
++                    )
++                  : Column(
++                      children: [
++                        _Header(onBack: _onBack, enabled: !state.isSubmitting),
++                        Padding(
++                          padding: EdgeInsets.fromLTRB(24.w, 8.h, 24.w, 16.h),
++                          child: CheckoutStepper(current: state.step),
++                        ),
++                        Expanded(
++                          child: FadeSlideIn(
++                            key: ValueKey(state.step),
++                            child: SingleChildScrollView(
++                              keyboardDismissBehavior:
++                                  ScrollViewKeyboardDismissBehavior.onDrag,
++                              padding: EdgeInsets.fromLTRB(
++                                24.w,
++                                4.h,
++                                24.w,
++                                24.h,
++                              ),
++                              child: _stepBody(state),
++                            ),
++                          ),
++                        ),
++                        _BottomBar(
++                          state: state,
++                          onPressed: () => _onPrimary(state),
++                        ),
++                      ],
++                    ),
++            ),
++          ),
++        );
++      },
++    );
++  }
++}
++
++class _Header extends StatelessWidget {
++  final VoidCallback onBack;
++  final bool enabled;
++
++  const _Header({required this.onBack, required this.enabled});
++
++  @override
++  Widget build(BuildContext context) {
++    final strings = AppStrings.of(context);
++    final isRtl = Directionality.of(context) == TextDirection.rtl;
++
++    return Padding(
++      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 8.h),
++      child: Row(
++        spacing: 12.w,
++        children: [
++          Opacity(
++            opacity: enabled ? 1 : 0.5,
++            child: CircleIconButton(
++              icon: isRtl
++                  ? SolarIconsOutline.arrowRight
++                  : SolarIconsOutline.arrowLeft,
++              onTap: enabled ? onBack : () {},
++            ),
++          ),
++          Expanded(
++            child: Text(
++              strings.checkoutTitle,
++              style: AppTextStyles.cardTitle(
++                context,
++              ).copyWith(fontSize: 20.sp, fontWeight: FontWeight.w800),
++            ),
++          ),
++        ],
++      ),
++    );
++  }
++}
++
++class _BottomBar extends StatelessWidget {
++  final CheckoutState state;
++  final VoidCallback onPressed;
++
++  const _BottomBar({required this.state, required this.onPressed});
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    final strings = AppStrings.of(context);
++    final isConfirm = state.step == CheckoutStep.confirm;
++
++    return Container(
++      padding: EdgeInsets.fromLTRB(24.w, 14.h, 24.w, 14.h),
++      decoration: BoxDecoration(
++        color: palette.background,
++        border: Border(top: BorderSide(color: palette.border)),
++      ),
++      child: Row(
++        spacing: 16.w,
++        children: [
++          Column(
++            mainAxisSize: MainAxisSize.min,
++            crossAxisAlignment: CrossAxisAlignment.start,
++            children: [
++              Text(
++                strings.total,
++                style: AppTextStyles.caption(
++                  context,
++                ).copyWith(fontSize: 12.sp, color: palette.textSecondary),
++              ),
++              Text(
++                strings.priceLabel(state.total),
++                style: AppTextStyles.cardTitle(context).copyWith(
++                  fontSize: 20.sp,
++                  fontWeight: FontWeight.w800,
++                  color: palette.brand,
++                ),
++              ),
++            ],
++          ),
++          Expanded(
++            child: AppButton(
++              label: isConfirm ? strings.confirmOrder : strings.continueLabel,
++              onPressed: onPressed,
++              isLoading: state.isSubmitting,
++              height: 52.h,
++              backgroundColor: palette.brand,
++              foregroundColor: palette.onBrand,
++            ),
++          ),
++        ],
++      ),
++    );
++  }
++}
+diff --git a/lib/feats/orders/checkout/widgets/address_step.dart b/lib/feats/orders/checkout/widgets/address_step.dart
+new file mode 100644
+index 0000000..cec938a
+--- /dev/null
++++ b/lib/feats/orders/checkout/widgets/address_step.dart
+@@ -0,0 +1,219 @@
++import 'package:flutter/material.dart';
++import 'package:solar_icons/solar_icons.dart';
++import 'package:arab_ora_app/core/const/app_text_styles.dart';
++import 'package:arab_ora_app/core/localization/app_strings.dart';
++import 'package:arab_ora_app/core/theme/app_palette.dart';
++import 'package:arab_ora_app/core/utils/responsive_extension.dart';
++import 'package:arab_ora_app/core/utils/validators.dart';
++import 'package:arab_ora_app/core/widgets/app_text_field.dart';
++
++import '../../../auth/widgets/phone_field.dart';
++import '../../data/models/egypt_governorates.dart';
++import '../address_form_controller.dart';
++import 'checkout_common.dart';
++
++class AddressStep extends StatelessWidget {
++  final AddressFormController form;
++
++  const AddressStep({super.key, required this.form});
++
++  @override
++  Widget build(BuildContext context) {
++    final strings = AppStrings.of(context);
++
++    return Form(
++      key: form.formKey,
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        spacing: 14.h,
++        children: [
++          SectionTitle(title: strings.shippingAddressTitle),
++          AppTextField(
++            controller: form.name,
++            hint: strings.fullName,
++            prefixIcon: SolarIconsOutline.user,
++            autofillHints: const [AutofillHints.name],
++            validator: Validators.notEmpty(strings),
++          ),
++          PhoneField(controller: form.phone),
++          _GovernorateField(notifier: form.governorate),
++          AppTextField(
++            controller: form.city,
++            hint: strings.cityHint,
++            prefixIcon: SolarIconsOutline.mapPoint,
++            validator: Validators.notEmpty(strings),
++          ),
++          AppTextField(
++            controller: form.address,
++            hint: strings.streetAddressHint,
++            maxLines: 3,
++            textInputAction: TextInputAction.done,
++            validator: Validators.notEmpty(strings),
++          ),
++        ],
++      ),
++    );
++  }
++}
++
++class _GovernorateField extends StatelessWidget {
++  final ValueNotifier<String?> notifier;
++
++  const _GovernorateField({required this.notifier});
++
++  Future<void> _pick(BuildContext context, FormFieldState<String> field) async {
++    FocusScope.of(context).unfocus();
++    final picked = await showModalBottomSheet<String>(
++      context: context,
++      isScrollControlled: true,
++      useSafeArea: true,
++      backgroundColor: context.colors.background,
++      shape: RoundedRectangleBorder(
++        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
++      ),
++      builder: (_) => _GovernorateSheet(selected: field.value),
++    );
++    if (picked == null) return;
++    notifier.value = picked;
++    field.didChange(picked);
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    final strings = AppStrings.of(context);
++
++    return FormField<String>(
++      initialValue: notifier.value,
++      validator: (value) => value == null ? strings.fieldRequired : null,
++      builder: (field) {
++        final selected = EgyptGovernorates.byArabicName(field.value);
++        final hasError = field.hasError;
++        final borderColor = hasError ? palette.error : palette.border;
++
++        return Column(
++          crossAxisAlignment: CrossAxisAlignment.start,
++          spacing: 6.h,
++          children: [
++            Semantics(
++              button: true,
++              label: strings.governorate,
++              child: GestureDetector(
++                onTap: () => _pick(context, field),
++                behavior: HitTestBehavior.opaque,
++                child: Container(
++                  height: 56.h,
++                  padding: EdgeInsets.symmetric(horizontal: 16.w),
++                  decoration: BoxDecoration(
++                    color: palette.fieldFill,
++                    borderRadius: BorderRadius.circular(16.r),
++                    border: Border.all(color: borderColor),
++                  ),
++                  child: Row(
++                    spacing: 12.w,
++                    children: [
++                      Icon(
++                        SolarIconsOutline.map,
++                        size: 22.r,
++                        color: palette.textSecondary,
++                      ),
++                      Expanded(
++                        child: Text(
++                          selected?.label(strings.isArabic) ??
++                              strings.selectGovernorate,
++                          style: selected == null
++                              ? AppTextStyles.fieldHint(context)
++                              : AppTextStyles.fieldText(context),
++                        ),
++                      ),
++                      Icon(
++                        Icons.keyboard_arrow_down_rounded,
++                        color: palette.textSecondary,
++                      ),
++                    ],
++                  ),
++                ),
++              ),
++            ),
++            if (hasError)
++              Padding(
++                padding: EdgeInsets.symmetric(horizontal: 16.w),
++                child: Text(
++                  field.errorText!,
++                  style: AppTextStyles.fieldError(context),
++                ),
++              ),
++          ],
++        );
++      },
++    );
++  }
++}
++
++class _GovernorateSheet extends StatelessWidget {
++  final String? selected;
++
++  const _GovernorateSheet({required this.selected});
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    final strings = AppStrings.of(context);
++
++    return ConstrainedBox(
++      constraints: BoxConstraints(maxHeight: context.screenHeight * 0.75),
++      child: Column(
++        mainAxisSize: MainAxisSize.min,
++        children: [
++          Padding(
++            padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 8.h),
++            child: Column(
++              spacing: 14.h,
++              children: [
++                Container(
++                  width: 40.w,
++                  height: 4.h,
++                  decoration: BoxDecoration(
++                    color: palette.border,
++                    borderRadius: BorderRadius.circular(4.r),
++                  ),
++                ),
++                Align(
++                  alignment: AlignmentDirectional.centerStart,
++                  child: Text(
++                    strings.governorate,
++                    style: AppTextStyles.cardTitle(
++                      context,
++                    ).copyWith(fontSize: 18.sp, fontWeight: FontWeight.w700),
++                  ),
++                ),
++              ],
++            ),
++          ),
++          Flexible(
++            child: ListView.builder(
++              shrinkWrap: true,
++              padding: EdgeInsets.only(bottom: 16.h),
++              itemCount: EgyptGovernorates.all.length,
++              itemBuilder: (context, index) {
++                final item = EgyptGovernorates.all[index];
++                final isSelected = item.ar == selected;
++                return ListTile(
++                  contentPadding: EdgeInsets.symmetric(horizontal: 24.w),
++                  title: Text(
++                    item.label(strings.isArabic),
++                    style: AppTextStyles.fieldText(context),
++                  ),
++                  trailing: isSelected
++                      ? Icon(SolarIconsBold.checkCircle, color: palette.accent)
++                      : null,
++                  onTap: () => Navigator.of(context).pop(item.ar),
++                );
++              },
++            ),
++          ),
++        ],
++      ),
++    );
++  }
++}
+diff --git a/lib/feats/orders/checkout/widgets/checkout_common.dart b/lib/feats/orders/checkout/widgets/checkout_common.dart
+new file mode 100644
+index 0000000..aeb18f5
+--- /dev/null
++++ b/lib/feats/orders/checkout/widgets/checkout_common.dart
+@@ -0,0 +1,235 @@
++import 'package:flutter/material.dart';
++import 'package:arab_ora_app/core/const/app_text_styles.dart';
++import 'package:arab_ora_app/core/theme/app_palette.dart';
++import 'package:arab_ora_app/core/utils/responsive_extension.dart';
++
++import '../../../home/shell/home_colors.dart';
++
++class CheckoutCard extends StatelessWidget {
++  final Widget child;
++  final EdgeInsetsGeometry? padding;
++
++  const CheckoutCard({super.key, required this.child, this.padding});
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++
++    return Container(
++      width: double.infinity,
++      padding: padding ?? EdgeInsets.all(16.r),
++      decoration: BoxDecoration(
++        color: palette.card,
++        borderRadius: BorderRadius.circular(18.r),
++        border: Border.all(color: palette.border),
++      ),
++      child: child,
++    );
++  }
++}
++
++class SectionTitle extends StatelessWidget {
++  final String title;
++  final String? actionLabel;
++  final VoidCallback? onAction;
++
++  const SectionTitle({
++    super.key,
++    required this.title,
++    this.actionLabel,
++    this.onAction,
++  });
++
++  @override
++  Widget build(BuildContext context) {
++    return Row(
++      children: [
++        Expanded(
++          child: Text(
++            title,
++            style: AppTextStyles.cardTitle(
++              context,
++            ).copyWith(fontSize: 16.sp, fontWeight: FontWeight.w700),
++          ),
++        ),
++        if (actionLabel != null)
++          GestureDetector(
++            onTap: onAction,
++            behavior: HitTestBehavior.opaque,
++            child: Padding(
++              padding: EdgeInsets.symmetric(vertical: 4.h, horizontal: 4.w),
++              child: Text(actionLabel!, style: AppTextStyles.link(context)),
++            ),
++          ),
++      ],
++    );
++  }
++}
++
++class SummaryRow extends StatelessWidget {
++  final String label;
++  final String value;
++  final bool emphasized;
++
++  const SummaryRow({
++    super.key,
++    required this.label,
++    required this.value,
++    this.emphasized = false,
++  });
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    final labelStyle = AppTextStyles.caption(context).copyWith(
++      fontSize: emphasized ? 15.sp : 14.sp,
++      color: emphasized ? palette.text : palette.textSecondary,
++      fontWeight: emphasized ? FontWeight.w700 : FontWeight.w400,
++    );
++    final valueStyle = AppTextStyles.cardTitle(context).copyWith(
++      fontSize: emphasized ? 18.sp : 14.sp,
++      fontWeight: emphasized ? FontWeight.w800 : FontWeight.w600,
++      color: emphasized ? palette.brand : palette.text,
++    );
++
++    return Row(
++      mainAxisAlignment: MainAxisAlignment.spaceBetween,
++      children: [
++        Text(label, style: labelStyle),
++        Text(value, style: valueStyle),
++      ],
++    );
++  }
++}
++
++/// Selectable row used for delivery and payment options.
++class OptionTile extends StatelessWidget {
++  final IconData icon;
++  final String title;
++  final String subtitle;
++  final String? trailing;
++  final bool selected;
++  final bool enabled;
++  final String? badge;
++  final VoidCallback? onTap;
++
++  const OptionTile({
++    super.key,
++    required this.icon,
++    required this.title,
++    required this.subtitle,
++    this.trailing,
++    this.selected = false,
++    this.enabled = true,
++    this.badge,
++    this.onTap,
++  });
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++
++    return Semantics(
++      button: true,
++      enabled: enabled,
++      selected: selected,
++      child: Opacity(
++        opacity: enabled ? 1 : 0.5,
++        child: GestureDetector(
++          onTap: enabled ? onTap : null,
++          behavior: HitTestBehavior.opaque,
++          child: AnimatedContainer(
++            duration: const Duration(milliseconds: 180),
++            padding: EdgeInsets.all(14.r),
++            decoration: BoxDecoration(
++              color: palette.card,
++              borderRadius: BorderRadius.circular(16.r),
++              border: Border.all(
++                color: selected ? palette.brand : palette.border,
++                width: selected ? 1.6 : 1,
++              ),
++            ),
++            child: Row(
++              spacing: 12.w,
++              children: [
++                Container(
++                  width: 44.r,
++                  height: 44.r,
++                  decoration: BoxDecoration(
++                    color: palette.fieldFill,
++                    borderRadius: BorderRadius.circular(12.r),
++                  ),
++                  child: Icon(icon, size: 22.r, color: palette.brand),
++                ),
++                Expanded(
++                  child: Column(
++                    crossAxisAlignment: CrossAxisAlignment.start,
++                    spacing: 2.h,
++                    children: [
++                      Row(
++                        spacing: 8.w,
++                        children: [
++                          Flexible(
++                            child: Text(
++                              title,
++                              style: AppTextStyles.fieldLabel(
++                                context,
++                              ).copyWith(fontSize: 14.sp),
++                            ),
++                          ),
++                          if (badge != null)
++                            Container(
++                              padding: EdgeInsets.symmetric(
++                                horizontal: 8.w,
++                                vertical: 2.h,
++                              ),
++                              decoration: BoxDecoration(
++                                color: palette.fieldFill,
++                                borderRadius: BorderRadius.circular(8.r),
++                              ),
++                              child: Text(
++                                badge!,
++                                style: AppTextStyles.caption(
++                                  context,
++                                ).copyWith(fontSize: 11.sp),
++                              ),
++                            ),
++                        ],
++                      ),
++                      Text(
++                        subtitle,
++                        style: AppTextStyles.cardDescription(
++                          context,
++                        ).copyWith(fontSize: 12.sp),
++                      ),
++                    ],
++                  ),
++                ),
++                if (trailing != null)
++                  Text(
++                    trailing!,
++                    style: AppTextStyles.cardTitle(context).copyWith(
++                      fontSize: 14.sp,
++                      fontWeight: FontWeight.w700,
++                      color: palette.brand,
++                    ),
++                  ),
++                Container(
++                  width: 22.r,
++                  height: 22.r,
++                  decoration: BoxDecoration(
++                    shape: BoxShape.circle,
++                    border: Border.all(
++                      color: selected ? palette.brand : palette.border,
++                      width: selected ? 6 : 1.6,
++                    ),
++                  ),
++                ),
++              ],
++            ),
++          ),
++        ),
++      ),
++    );
++  }
++}
+diff --git a/lib/feats/orders/checkout/widgets/checkout_stepper.dart b/lib/feats/orders/checkout/widgets/checkout_stepper.dart
+new file mode 100644
+index 0000000..89fa45a
+--- /dev/null
++++ b/lib/feats/orders/checkout/widgets/checkout_stepper.dart
+@@ -0,0 +1,68 @@
++import 'package:flutter/material.dart';
++import 'package:arab_ora_app/core/const/app_text_styles.dart';
++import 'package:arab_ora_app/core/localization/app_strings.dart';
++import 'package:arab_ora_app/core/theme/app_palette.dart';
++import 'package:arab_ora_app/core/utils/responsive_extension.dart';
++
++import '../../../home/shell/home_colors.dart';
++import '../../data/logic/checkout_state.dart';
++
++class CheckoutStepper extends StatelessWidget {
++  final CheckoutStep current;
++
++  const CheckoutStepper({super.key, required this.current});
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    final strings = AppStrings.of(context);
++    final labels = [
++      strings.stepReview,
++      strings.stepAddress,
++      strings.stepShipping,
++      strings.stepConfirm,
++    ];
++
++    return Semantics(
++      label: '${current.index + 1} / ${labels.length}',
++      child: Row(
++        spacing: 8.w,
++        children: [
++          for (var i = 0; i < labels.length; i++)
++            Expanded(
++              child: Column(
++                crossAxisAlignment: CrossAxisAlignment.start,
++                spacing: 8.h,
++                children: [
++                  AnimatedContainer(
++                    duration: const Duration(milliseconds: 250),
++                    height: 4.h,
++                    decoration: BoxDecoration(
++                      color: i <= current.index
++                          ? palette.brand
++                          : palette.border,
++                      borderRadius: BorderRadius.circular(4.r),
++                    ),
++                  ),
++                  Text(
++                    labels[i],
++                    maxLines: 1,
++                    overflow: TextOverflow.ellipsis,
++                    style: AppTextStyles.caption(context).copyWith(
++                      fontSize: 12.sp,
++                      fontWeight: i == current.index
++                          ? FontWeight.w700
++                          : FontWeight.w400,
++                      color: i <= current.index
++                          ? palette.brand
++                          : palette.textSecondary,
++                    ),
++                  ),
++                ],
++              ),
++            ),
++        ],
++      ),
++    );
++  }
++}
+diff --git a/lib/feats/orders/checkout/widgets/confirm_step.dart b/lib/feats/orders/checkout/widgets/confirm_step.dart
+new file mode 100644
+index 0000000..ac65bd6
+--- /dev/null
++++ b/lib/feats/orders/checkout/widgets/confirm_step.dart
+@@ -0,0 +1,108 @@
++import 'package:flutter/material.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++import 'package:arab_ora_app/core/const/app_text_styles.dart';
++import 'package:arab_ora_app/core/localization/app_strings.dart';
++import 'package:arab_ora_app/core/theme/app_palette.dart';
++import 'package:arab_ora_app/core/utils/responsive_extension.dart';
++
++import '../../data/logic/checkout_cubit.dart';
++import '../../data/logic/checkout_state.dart';
++import '../../data/models/egypt_governorates.dart';
++import '../../data/models/shipping_type.dart';
++import 'checkout_common.dart';
++import 'order_item_tile.dart';
++
++class ConfirmStep extends StatelessWidget {
++  final CheckoutState state;
++
++  const ConfirmStep({super.key, required this.state});
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    final strings = AppStrings.of(context);
++    final cubit = context.read<CheckoutCubit>();
++    final address = state.address;
++    final governorate = address == null
++        ? null
++        : EgyptGovernorates.byArabicName(
++            address.governorate,
++          )?.label(strings.isArabic);
++    final shippingTitle = state.shippingType == ShippingType.express
++        ? strings.shippingExpress
++        : strings.shippingStandard;
++
++    final separator = strings.isArabic ? '،' : ',';
++    final secondary = AppTextStyles.cardDescription(
++      context,
++    ).copyWith(fontSize: 13.sp, color: palette.textSecondary);
++
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.start,
++      spacing: 16.h,
++      children: [
++        SectionTitle(title: strings.confirmOrderTitle),
++        CheckoutCard(child: OrderItemTile(state: state)),
++        if (address != null)
++          CheckoutCard(
++            child: Column(
++              crossAxisAlignment: CrossAxisAlignment.start,
++              spacing: 8.h,
++              children: [
++                SectionTitle(
++                  title: strings.shippingAddressTitle,
++                  actionLabel: strings.edit,
++                  onAction: () => cubit.goTo(CheckoutStep.address),
++                ),
++                Text(
++                  address.fullName,
++                  style: AppTextStyles.fieldLabel(context),
++                ),
++                Text(address.phone, style: secondary),
++                Text(
++                  '${governorate ?? address.governorate}$separator ${address.city}\n${address.address}',
++                  style: secondary,
++                ),
++              ],
++            ),
++          ),
++        CheckoutCard(
++          child: Column(
++            crossAxisAlignment: CrossAxisAlignment.start,
++            spacing: 8.h,
++            children: [
++              SectionTitle(
++                title: strings.deliveryMethodTitle,
++                actionLabel: strings.edit,
++                onAction: () => cubit.goTo(CheckoutStep.delivery),
++              ),
++              Text(shippingTitle, style: AppTextStyles.fieldLabel(context)),
++              Text(strings.payCod, style: secondary),
++            ],
++          ),
++        ),
++        CheckoutCard(
++          child: Column(
++            spacing: 10.h,
++            children: [
++              SummaryRow(
++                label: strings.subtotal,
++                value: strings.priceLabel(state.subtotal),
++              ),
++              SummaryRow(
++                label: strings.shippingFee,
++                value: strings.priceLabel(state.shippingFee),
++              ),
++              Divider(height: 8.h, color: palette.border),
++              SummaryRow(
++                label: strings.total,
++                value: strings.priceLabel(state.total),
++                emphasized: true,
++              ),
++            ],
++          ),
++        ),
++      ],
++    );
++  }
++}
+diff --git a/lib/feats/orders/checkout/widgets/delivery_step.dart b/lib/feats/orders/checkout/widgets/delivery_step.dart
+new file mode 100644
+index 0000000..ee9624d
+--- /dev/null
++++ b/lib/feats/orders/checkout/widgets/delivery_step.dart
+@@ -0,0 +1,62 @@
++import 'package:flutter/material.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++import 'package:solar_icons/solar_icons.dart';
++import 'package:arab_ora_app/core/localization/app_strings.dart';
++import 'package:arab_ora_app/core/utils/responsive_extension.dart';
++
++import '../../data/logic/checkout_cubit.dart';
++import '../../data/logic/checkout_state.dart';
++import '../../data/models/shipping_type.dart';
++import 'checkout_common.dart';
++
++class DeliveryStep extends StatelessWidget {
++  final CheckoutState state;
++
++  const DeliveryStep({super.key, required this.state});
++
++  @override
++  Widget build(BuildContext context) {
++    final strings = AppStrings.of(context);
++    final cubit = context.read<CheckoutCubit>();
++
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.start,
++      spacing: 12.h,
++      children: [
++        SectionTitle(title: strings.deliveryMethodTitle),
++        OptionTile(
++          icon: SolarIconsOutline.box,
++          title: strings.shippingStandard,
++          subtitle: strings.shippingStandardEta,
++          trailing: strings.priceLabel(ShippingType.standard.estimatedFee),
++          selected: state.shippingType == ShippingType.standard,
++          onTap: () => cubit.selectShipping(ShippingType.standard),
++        ),
++        OptionTile(
++          icon: SolarIconsOutline.delivery,
++          title: strings.shippingExpress,
++          subtitle: strings.shippingExpressEta,
++          trailing: strings.priceLabel(ShippingType.express.estimatedFee),
++          selected: state.shippingType == ShippingType.express,
++          onTap: () => cubit.selectShipping(ShippingType.express),
++        ),
++        SizedBox(height: 8.h),
++        SectionTitle(title: strings.paymentMethodTitle),
++        OptionTile(
++          icon: SolarIconsOutline.wallet,
++          title: strings.payCod,
++          subtitle: strings.payCodHint,
++          selected: state.paymentMethod == PaymentMethod.cod,
++          onTap: () {},
++        ),
++        OptionTile(
++          icon: SolarIconsOutline.bill,
++          title: strings.payOnline,
++          subtitle: strings.soon,
++          enabled: false,
++          badge: strings.soon,
++        ),
++      ],
++    );
++  }
++}
+diff --git a/lib/feats/orders/checkout/widgets/order_item_tile.dart b/lib/feats/orders/checkout/widgets/order_item_tile.dart
+new file mode 100644
+index 0000000..e7054db
+--- /dev/null
++++ b/lib/feats/orders/checkout/widgets/order_item_tile.dart
+@@ -0,0 +1,122 @@
++import 'package:flutter/material.dart';
++import 'package:arab_ora_app/core/const/app_text_styles.dart';
++import 'package:arab_ora_app/core/localization/app_strings.dart';
++import 'package:arab_ora_app/core/theme/app_palette.dart';
++import 'package:arab_ora_app/core/utils/responsive_extension.dart';
++
++import '../../../home/shell/home_colors.dart';
++import '../../../products/data/models/product_options.dart';
++import '../../../products/widgets/product_image.dart';
++import '../../data/logic/checkout_state.dart';
++
++/// Product line shown in the review and confirm steps.
++class OrderItemTile extends StatelessWidget {
++  final CheckoutState state;
++
++  const OrderItemTile({super.key, required this.state});
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    final strings = AppStrings.of(context);
++    final product = state.product;
++    final color = product.colorOptionFor(state.args.color);
++
++    return Row(
++      crossAxisAlignment: CrossAxisAlignment.start,
++      spacing: 14.w,
++      children: [
++        ClipRRect(
++          borderRadius: BorderRadius.circular(14.r),
++          child: SizedBox(
++            width: 84.w,
++            height: 104.h,
++            child: ProductImage(url: product.imageUrl),
++          ),
++        ),
++        Expanded(
++          child: Column(
++            crossAxisAlignment: CrossAxisAlignment.start,
++            spacing: 8.h,
++            children: [
++              if (product.brandName != null)
++                Text(
++                  product.brandName!,
++                  style: AppTextStyles.caption(
++                    context,
++                  ).copyWith(fontSize: 12.sp),
++                ),
++              Text(
++                product.title(strings.isArabic),
++                maxLines: 2,
++                overflow: TextOverflow.ellipsis,
++                style: AppTextStyles.cardTitle(
++                  context,
++                ).copyWith(fontSize: 15.sp, fontWeight: FontWeight.w700),
++              ),
++              Wrap(
++                spacing: 8.w,
++                runSpacing: 6.h,
++                children: [
++                  _Tag(text: '${strings.sizeLabel}: ${state.args.size}'),
++                  _Tag(text: color.label(strings.isArabic), dot: color.color),
++                ],
++              ),
++              Text(
++                '${strings.priceLabel(product.price)}  ×  ${state.quantity}',
++                style: AppTextStyles.cardTitle(context).copyWith(
++                  fontSize: 14.sp,
++                  fontWeight: FontWeight.w700,
++                  color: palette.brand,
++                ),
++              ),
++            ],
++          ),
++        ),
++      ],
++    );
++  }
++}
++
++class _Tag extends StatelessWidget {
++  final String text;
++  final Color? dot;
++
++  const _Tag({required this.text, this.dot});
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++
++    return Container(
++      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
++      decoration: BoxDecoration(
++        color: palette.fieldFill,
++        borderRadius: BorderRadius.circular(10.r),
++        border: Border.all(color: palette.border),
++      ),
++      child: Row(
++        mainAxisSize: MainAxisSize.min,
++        spacing: 6.w,
++        children: [
++          if (dot != null)
++            Container(
++              width: 12.r,
++              height: 12.r,
++              decoration: BoxDecoration(
++                color: dot,
++                shape: BoxShape.circle,
++                border: Border.all(color: palette.border),
++              ),
++            ),
++          Text(
++            text,
++            style: AppTextStyles.caption(
++              context,
++            ).copyWith(fontSize: 12.sp, color: palette.text),
++          ),
++        ],
++      ),
++    );
++  }
++}
+diff --git a/lib/feats/orders/checkout/widgets/order_success_view.dart b/lib/feats/orders/checkout/widgets/order_success_view.dart
+new file mode 100644
+index 0000000..ad05c84
+--- /dev/null
++++ b/lib/feats/orders/checkout/widgets/order_success_view.dart
+@@ -0,0 +1,111 @@
++import 'package:flutter/material.dart';
++import 'package:solar_icons/solar_icons.dart';
++import 'package:arab_ora_app/core/const/app_text_styles.dart';
++import 'package:arab_ora_app/core/localization/app_strings.dart';
++import 'package:arab_ora_app/core/theme/app_palette.dart';
++import 'package:arab_ora_app/core/utils/responsive_extension.dart';
++import 'package:arab_ora_app/core/widgets/app_button.dart';
++
++import '../../../home/shell/home_colors.dart';
++
++class OrderSuccessView extends StatelessWidget {
++  final String? orderNumber;
++  final VoidCallback onContinue;
++
++  const OrderSuccessView({
++    super.key,
++    required this.orderNumber,
++    required this.onContinue,
++  });
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    final strings = AppStrings.of(context);
++
++    return Padding(
++      padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 24.h),
++      child: Column(
++        children: [
++          Expanded(
++            child: Center(
++              child: SingleChildScrollView(
++                child: Column(
++                  mainAxisSize: MainAxisSize.min,
++                  spacing: 16.h,
++                  children: [
++                    TweenAnimationBuilder<double>(
++                      tween: Tween(begin: 0.5, end: 1),
++                      duration: const Duration(milliseconds: 600),
++                      curve: Curves.easeOutBack,
++                      builder: (context, scale, child) =>
++                          Transform.scale(scale: scale, child: child),
++                      child: Icon(
++                        SolarIconsBold.checkCircle,
++                        size: 96.r,
++                        color: palette.accent,
++                      ),
++                    ),
++                    Text(
++                      strings.orderPlacedTitle,
++                      textAlign: TextAlign.center,
++                      style: AppTextStyles.cardTitle(
++                        context,
++                      ).copyWith(fontSize: 24.sp, fontWeight: FontWeight.w800),
++                    ),
++                    Text(
++                      strings.orderPlacedSubtitle,
++                      textAlign: TextAlign.center,
++                      style: AppTextStyles.cardDescription(
++                        context,
++                      ).copyWith(fontSize: 14.sp),
++                    ),
++                    if (orderNumber != null)
++                      Container(
++                        padding: EdgeInsets.symmetric(
++                          horizontal: 18.w,
++                          vertical: 10.h,
++                        ),
++                        decoration: BoxDecoration(
++                          color: palette.card,
++                          borderRadius: BorderRadius.circular(14.r),
++                          border: Border.all(color: palette.border),
++                        ),
++                        child: Row(
++                          mainAxisSize: MainAxisSize.min,
++                          spacing: 8.w,
++                          children: [
++                            Text(
++                              '${strings.orderNumberLabel}:',
++                              style: AppTextStyles.caption(context),
++                            ),
++                            Flexible(
++                              child: Text(
++                                orderNumber!,
++                                style: AppTextStyles.cardTitle(context)
++                                    .copyWith(
++                                      fontSize: 15.sp,
++                                      fontWeight: FontWeight.w700,
++                                      color: palette.brand,
++                                    ),
++                              ),
++                            ),
++                          ],
++                        ),
++                      ),
++                  ],
++                ),
++              ),
++            ),
++          ),
++          AppButton(
++            label: strings.continueShopping,
++            onPressed: onContinue,
++            backgroundColor: palette.brand,
++            foregroundColor: palette.onBrand,
++          ),
++        ],
++      ),
++    );
++  }
++}
+diff --git a/lib/feats/orders/checkout/widgets/review_step.dart b/lib/feats/orders/checkout/widgets/review_step.dart
+new file mode 100644
+index 0000000..6e265bd
+--- /dev/null
++++ b/lib/feats/orders/checkout/widgets/review_step.dart
+@@ -0,0 +1,51 @@
++import 'package:flutter/material.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++import 'package:arab_ora_app/core/const/app_text_styles.dart';
++import 'package:arab_ora_app/core/localization/app_strings.dart';
++import 'package:arab_ora_app/core/utils/responsive_extension.dart';
++
++import '../../../products/widgets/quantity_stepper.dart';
++import '../../data/logic/checkout_cubit.dart';
++import '../../data/logic/checkout_state.dart';
++import 'checkout_common.dart';
++import 'order_item_tile.dart';
++
++class ReviewStep extends StatelessWidget {
++  final CheckoutState state;
++
++  const ReviewStep({super.key, required this.state});
++
++  @override
++  Widget build(BuildContext context) {
++    final strings = AppStrings.of(context);
++    final cubit = context.read<CheckoutCubit>();
++
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.start,
++      spacing: 16.h,
++      children: [
++        SectionTitle(title: strings.reviewOrderTitle),
++        CheckoutCard(child: OrderItemTile(state: state)),
++        CheckoutCard(
++          child: Row(
++            mainAxisAlignment: MainAxisAlignment.spaceBetween,
++            children: [
++              Text(strings.quantity, style: AppTextStyles.fieldLabel(context)),
++              QuantityStepper(
++                value: state.quantity,
++                onIncrement: state.canIncrement ? cubit.increment : null,
++                onDecrement: state.canDecrement ? cubit.decrement : null,
++              ),
++            ],
++          ),
++        ),
++        CheckoutCard(
++          child: SummaryRow(
++            label: strings.subtotal,
++            value: strings.priceLabel(state.subtotal),
++          ),
++        ),
++      ],
++    );
++  }
++}
+diff --git a/lib/feats/orders/data/logic/checkout_cubit.dart b/lib/feats/orders/data/logic/checkout_cubit.dart
+new file mode 100644
+index 0000000..b2f303a
+--- /dev/null
++++ b/lib/feats/orders/data/logic/checkout_cubit.dart
+@@ -0,0 +1,108 @@
++import 'package:flutter_bloc/flutter_bloc.dart';
++
++import '../models/checkout_args.dart';
++import '../models/create_order_request.dart';
++import '../models/shipping_address.dart';
++import '../models/shipping_type.dart';
++import '../repo/orders_repo.dart';
++import 'checkout_state.dart';
++
++class CheckoutCubit extends Cubit<CheckoutState> {
++  CheckoutCubit(this._repo, CheckoutArgs args)
++    : super(CheckoutState(args: args, quantity: args.quantity));
++
++  final OrdersRepo _repo;
++
++  void increment() {
++    if (state.canIncrement) emit(state.copyWith(quantity: state.quantity + 1));
++  }
++
++  void decrement() {
++    if (state.canDecrement) emit(state.copyWith(quantity: state.quantity - 1));
++  }
++
++  void goTo(CheckoutStep step) {
++    if (state.isSubmitting || state.isSuccess) return;
++    emit(state.copyWith(step: step));
++  }
++
++  /// Moves one step forward. The address step advances through [saveAddress]
++  /// because it needs validated form data first.
++  void next() {
++    switch (state.step) {
++      case CheckoutStep.review:
++        goTo(CheckoutStep.address);
++      case CheckoutStep.address:
++        break;
++      case CheckoutStep.delivery:
++        goTo(CheckoutStep.confirm);
++      case CheckoutStep.confirm:
++        break;
++    }
++  }
++
++  /// Returns true when it moved to a previous step, false when already on the
++  /// first one (the caller should then close the flow).
++  bool back() {
++    if (state.isSubmitting) return true;
++    if (state.step == CheckoutStep.review) return false;
++    goTo(CheckoutStep.values[state.step.index - 1]);
++    return true;
++  }
++
++  void saveAddress(ShippingAddress address) {
++    emit(state.copyWith(address: address, step: CheckoutStep.delivery));
++  }
++
++  void selectShipping(ShippingType type) {
++    emit(state.copyWith(shippingType: type));
++  }
++
++  Future<void> submit() async {
++    if (state.isSubmitting || state.isSuccess) return;
++
++    final address = state.address;
++    if (address == null) {
++      goTo(CheckoutStep.address);
++      return;
++    }
++
++    emit(state.copyWith(submitStatus: CheckoutSubmitStatus.submitting));
++
++    final product = state.product;
++    final request = CreateOrderRequest(
++      shippingType: state.shippingType,
++      paymentMethod: state.paymentMethod,
++      shippingAddress: address,
++      items: [
++        OrderItemRequest(
++          productId: product.id,
++          // Orders are stored in Arabic (see the Postman example).
++          productTitle: product.title(true),
++          brandName: product.brandName,
++          unitPrice: product.price,
++          quantity: state.quantity,
++          size: state.args.size,
++          color: state.args.color,
++        ),
++      ],
++    );
++
++    final result = await _repo.createOrder(request);
++    if (isClosed) return;
++    result.fold<void>(
++      (failure) => emit(
++        state.copyWith(
++          submitStatus: CheckoutSubmitStatus.failure,
++          failure: failure,
++        ),
++      ),
++      (order) => emit(
++        state.copyWith(
++          submitStatus: CheckoutSubmitStatus.success,
++          result: order,
++        ),
++      ),
++    );
++  }
++}
+diff --git a/lib/feats/orders/data/logic/checkout_state.dart b/lib/feats/orders/data/logic/checkout_state.dart
+new file mode 100644
+index 0000000..5605641
+--- /dev/null
++++ b/lib/feats/orders/data/logic/checkout_state.dart
+@@ -0,0 +1,68 @@
++import '../../../../core/errors/failure.dart';
++import '../../../products/data/models/product_model.dart';
++import '../../../products/data/models/product_options.dart';
++import '../models/checkout_args.dart';
++import '../models/order_result.dart';
++import '../models/shipping_address.dart';
++import '../models/shipping_type.dart';
++
++enum CheckoutStep { review, address, delivery, confirm }
++
++enum CheckoutSubmitStatus { idle, submitting, success, failure }
++
++class CheckoutState {
++  const CheckoutState({
++    required this.args,
++    required this.quantity,
++    this.step = CheckoutStep.review,
++    this.address,
++    this.shippingType = ShippingType.standard,
++    this.paymentMethod = PaymentMethod.cod,
++    this.submitStatus = CheckoutSubmitStatus.idle,
++    this.result,
++    this.failure,
++  });
++
++  final CheckoutArgs args;
++  final int quantity;
++  final CheckoutStep step;
++  final ShippingAddress? address;
++  final ShippingType shippingType;
++  final PaymentMethod paymentMethod;
++  final CheckoutSubmitStatus submitStatus;
++  final OrderResult? result;
++  final Failure? failure;
++
++  ProductModel get product => args.product;
++  bool get isSubmitting => submitStatus == CheckoutSubmitStatus.submitting;
++  bool get isSuccess => submitStatus == CheckoutSubmitStatus.success;
++  bool get canIncrement => quantity < product.maxOrderQuantity;
++  bool get canDecrement => quantity > 1;
++
++  num get subtotal => product.price * quantity;
++  num get shippingFee => shippingType.estimatedFee;
++  num get total => subtotal + shippingFee;
++
++  CheckoutState copyWith({
++    int? quantity,
++    CheckoutStep? step,
++    ShippingAddress? address,
++    ShippingType? shippingType,
++    PaymentMethod? paymentMethod,
++    CheckoutSubmitStatus? submitStatus,
++    OrderResult? result,
++    Failure? failure,
++  }) {
++    return CheckoutState(
++      args: args,
++      quantity: quantity ?? this.quantity,
++      step: step ?? this.step,
++      address: address ?? this.address,
++      shippingType: shippingType ?? this.shippingType,
++      paymentMethod: paymentMethod ?? this.paymentMethod,
++      submitStatus: submitStatus ?? this.submitStatus,
++      result: result ?? this.result,
++      failure: failure ?? this.failure,
++    );
++  }
++}
+diff --git a/lib/feats/orders/data/models/checkout_args.dart b/lib/feats/orders/data/models/checkout_args.dart
+new file mode 100644
+index 0000000..5922fa7
+--- /dev/null
++++ b/lib/feats/orders/data/models/checkout_args.dart
+@@ -0,0 +1,18 @@
++import '../../../products/data/models/product_model.dart';
++
++/// What the product page hands over to the checkout flow.
++class CheckoutArgs {
++  const CheckoutArgs({
++    required this.product,
++    required this.size,
++    required this.color,
++    required this.quantity,
++  });
++
++  final ProductModel product;
++  final String size;
++
++  /// The option's API value (not the localized label).
++  final String color;
++  final int quantity;
++}
+diff --git a/lib/feats/orders/data/models/create_order_request.dart b/lib/feats/orders/data/models/create_order_request.dart
+new file mode 100644
+index 0000000..d0098cf
+--- /dev/null
++++ b/lib/feats/orders/data/models/create_order_request.dart
+@@ -0,0 +1,56 @@
++import 'shipping_address.dart';
++import 'shipping_type.dart';
++
++class OrderItemRequest {
++  const OrderItemRequest({
++    required this.productId,
++    required this.productTitle,
++    required this.brandName,
++    required this.unitPrice,
++    required this.quantity,
++    required this.size,
++    required this.color,
++  });
++
++  final String productId;
++  final String productTitle;
++  final String? brandName;
++  final num unitPrice;
++  final int quantity;
++  final String size;
++  final String color;
++
++  Map<String, dynamic> toJson() => {
++    // Not in the Postman example, but harmless if the backend ignores it and
++    // needed if it ever links order items to catalog products.
++    if (productId.isNotEmpty) 'productId': productId,
++    'productTitle': productTitle,
++    if (brandName != null) 'brandName': brandName,
++    'unitPrice': unitPrice,
++    'quantity': quantity,
++    'size': size,
++    'color': color,
++  };
++}
++
++/// Body of `POST /orders` (see the "Create Order" request in the collection).
++class CreateOrderRequest {
++  const CreateOrderRequest({
++    required this.shippingType,
++    required this.paymentMethod,
++    required this.shippingAddress,
++    required this.items,
++  });
++
++  final ShippingType shippingType;
++  final PaymentMethod paymentMethod;
++  final ShippingAddress shippingAddress;
++  final List<OrderItemRequest> items;
++
++  Map<String, dynamic> toJson() => {
++    'shippingType': shippingType.apiValue,
++    'paymentMethod': paymentMethod.apiValue,
++    'shippingAddress': shippingAddress.toJson(),
++    'items': items.map((item) => item.toJson()).toList(),
++  };
++}
+diff --git a/lib/feats/orders/data/models/egypt_governorates.dart b/lib/feats/orders/data/models/egypt_governorates.dart
+new file mode 100644
+index 0000000..1cd7b9e
+--- /dev/null
++++ b/lib/feats/orders/data/models/egypt_governorates.dart
+@@ -0,0 +1,51 @@
++class Governorate {
++  const Governorate(this.ar, this.en);
++
++  /// Arabic name, also the value sent to the API (see Postman: "الجيزة").
++  final String ar;
++  final String en;
++
++  String label(bool isArabic) => isArabic ? ar : en;
++}
++
++class EgyptGovernorates {
++  EgyptGovernorates._();
++
++  static const List<Governorate> all = [
++    Governorate('القاهرة', 'Cairo'),
++    Governorate('الجيزة', 'Giza'),
++    Governorate('الإسكندرية', 'Alexandria'),
++    Governorate('القليوبية', 'Qalyubia'),
++    Governorate('الدقهلية', 'Dakahlia'),
++    Governorate('الشرقية', 'Sharqia'),
++    Governorate('الغربية', 'Gharbia'),
++    Governorate('المنوفية', 'Monufia'),
++    Governorate('البحيرة', 'Beheira'),
++    Governorate('كفر الشيخ', 'Kafr El Sheikh'),
++    Governorate('دمياط', 'Damietta'),
++    Governorate('بورسعيد', 'Port Said'),
++    Governorate('الإسماعيلية', 'Ismailia'),
++    Governorate('السويس', 'Suez'),
++    Governorate('شمال سيناء', 'North Sinai'),
++    Governorate('جنوب سيناء', 'South Sinai'),
++    Governorate('الفيوم', 'Faiyum'),
++    Governorate('بني سويف', 'Beni Suef'),
++    Governorate('المنيا', 'Minya'),
++    Governorate('أسيوط', 'Asyut'),
++    Governorate('سوهاج', 'Sohag'),
++    Governorate('قنا', 'Qena'),
++    Governorate('الأقصر', 'Luxor'),
++    Governorate('أسوان', 'Aswan'),
++    Governorate('البحر الأحمر', 'Red Sea'),
++    Governorate('الوادي الجديد', 'New Valley'),
++    Governorate('مطروح', 'Matrouh'),
++  ];
++
++  static Governorate? byArabicName(String? name) {
++    if (name == null) return null;
++    for (final item in all) {
++      if (item.ar == name) return item;
++    }
++    return null;
++  }
++}
+diff --git a/lib/feats/orders/data/models/order_result.dart b/lib/feats/orders/data/models/order_result.dart
+new file mode 100644
+index 0000000..84213cb
+--- /dev/null
++++ b/lib/feats/orders/data/models/order_result.dart
+@@ -0,0 +1,17 @@
++class OrderResult {
++  const OrderResult({this.orderNumber});
++
++  /// Parsed defensively: the response shape of `POST /orders` isn't pinned
++  /// down yet, so accept `{data: {order: {...}}}`, `{data: {...}}` or `{...}`.
++  factory OrderResult.fromJson(dynamic json) {
++    final root = json is Map<String, dynamic> ? json : <String, dynamic>{};
++    final data = root['data'];
++    final source = data is Map<String, dynamic> ? data : root;
++    final nested = source['order'];
++    final order = nested is Map<String, dynamic> ? nested : source;
++    final raw = order['orderNumber'] ?? order['_id'] ?? order['id'];
++    return OrderResult(orderNumber: raw?.toString());
++  }
++
++  final String? orderNumber;
++}
+diff --git a/lib/feats/orders/data/models/shipping_address.dart b/lib/feats/orders/data/models/shipping_address.dart
+new file mode 100644
+index 0000000..bb4f548
+--- /dev/null
++++ b/lib/feats/orders/data/models/shipping_address.dart
+@@ -0,0 +1,23 @@
++class ShippingAddress {
++  const ShippingAddress({
++    required this.fullName,
++    required this.phone,
++    required this.governorate,
++    required this.city,
++    required this.address,
++  });
++
++  final String fullName;
++  final String phone;
++  final String governorate;
++  final String city;
++  final String address;
++
++  Map<String, dynamic> toJson() => {
++    'fullName': fullName,
++    'phone': phone,
++    'governorate': governorate,
++    'city': city,
++    'address': address,
++  };
++}
+diff --git a/lib/feats/orders/data/models/shipping_type.dart b/lib/feats/orders/data/models/shipping_type.dart
+new file mode 100644
+index 0000000..7c06381
+--- /dev/null
++++ b/lib/feats/orders/data/models/shipping_type.dart
+@@ -0,0 +1,22 @@
++/// Matches the `shippingType` values accepted by `POST /orders`.
++enum ShippingType {
++  standard('standard', 50),
++  express('express', 90);
++
++  const ShippingType(this.apiValue, this.estimatedFee);
++
++  final String apiValue;
++
++  /// TODO(api): placeholder fee used only to render totals in the UI.
++  /// The backend should return the real shipping cost / zone fee.
++  final num estimatedFee;
++}
++
++/// Matches the `paymentMethod` values accepted by `POST /orders`.
++enum PaymentMethod {
++  cod('cod');
++
++  const PaymentMethod(this.apiValue);
++
++  final String apiValue;
++}
+diff --git a/lib/feats/orders/data/repo/mock_orders_repo.dart b/lib/feats/orders/data/repo/mock_orders_repo.dart
+new file mode 100644
+index 0000000..a16840d
+--- /dev/null
++++ b/lib/feats/orders/data/repo/mock_orders_repo.dart
+@@ -0,0 +1,17 @@
++import 'dart:math';
++
++import '../../../../core/network/api_result.dart';
++import '../models/create_order_request.dart';
++import '../models/order_result.dart';
++import 'orders_repo.dart';
++
++/// Stand-in used while the orders endpoint isn't wired to the app yet.
++/// It never touches the network: it waits a moment and returns a fake order.
++class MockOrdersRepo implements OrdersRepo {
++  @override
++  Future<ApiResult<OrderResult>> createOrder(CreateOrderRequest request) async {
++    await Future<void>.delayed(const Duration(milliseconds: 1400));
++    final number = 'AURA-${100000 + Random().nextInt(900000)}';
++    return ApiSuccess<OrderResult>(OrderResult(orderNumber: number));
++  }
++}
+diff --git a/lib/feats/orders/data/repo/orders_repo.dart b/lib/feats/orders/data/repo/orders_repo.dart
+new file mode 100644
+index 0000000..840bcf2
+--- /dev/null
++++ b/lib/feats/orders/data/repo/orders_repo.dart
+@@ -0,0 +1,7 @@
++import '../../../../core/network/api_result.dart';
++import '../models/create_order_request.dart';
++import '../models/order_result.dart';
++
++abstract interface class OrdersRepo {
++  Future<ApiResult<OrderResult>> createOrder(CreateOrderRequest request);
++}
+diff --git a/lib/feats/orders/data/repo/orders_repo_impl.dart b/lib/feats/orders/data/repo/orders_repo_impl.dart
+new file mode 100644
+index 0000000..459b5fd
+--- /dev/null
++++ b/lib/feats/orders/data/repo/orders_repo_impl.dart
+@@ -0,0 +1,28 @@
++import 'package:dio/dio.dart';
++
++import '../../../../core/network/api_caller.dart';
++import '../../../../core/network/api_endpoints.dart';
++import '../../../../core/network/api_result.dart';
++import '../models/create_order_request.dart';
++import '../models/order_result.dart';
++import 'orders_repo.dart';
++
++/// Real implementation: `POST /orders`. Goes through the shared Dio instance,
++/// so the bearer token, retries and error mapping all apply.
++class OrdersRepoImpl implements OrdersRepo {
++  OrdersRepoImpl(this._dio, this._caller);
++
++  final Dio _dio;
++  final ApiCaller _caller;
++
++  @override
++  Future<ApiResult<OrderResult>> createOrder(CreateOrderRequest request) {
++    return _caller.call(() async {
++      final response = await _dio.post<dynamic>(
++        ApiEndpoints.orders,
++        data: request.toJson(),
++      );
++      return OrderResult.fromJson(response.data);
++    });
++  }
++}
+diff --git a/lib/feats/products/data/logic/product_details_cubit.dart b/lib/feats/products/data/logic/product_details_cubit.dart
+index adb4efe..e1ca36a 100644
+--- a/lib/feats/products/data/logic/product_details_cubit.dart
++++ b/lib/feats/products/data/logic/product_details_cubit.dart
+@@ -1,5 +1,7 @@
+ import 'package:flutter_bloc/flutter_bloc.dart';
++
+ import '../models/product_model.dart';
++import '../models/product_options.dart';
+ import '../repo/products_repo.dart';
+ import 'product_details_state.dart';
+ 
+@@ -17,12 +19,39 @@ class ProductDetailsCubit extends Cubit<ProductDetailsState> {
+       (failure) => emit(
+         state.copyWith(status: ProductDetailsStatus.failed, failure: failure),
+       ),
+-      (fetched) => emit(
+-        state.copyWith(
+-          status: ProductDetailsStatus.loaded,
+-          product: state.product.mergeWith(fetched),
+-        ),
+-      ),
++      (fetched) {
++        final merged = state.product.mergeWith(fetched);
++        // The option lists may have changed (fallback -> real API values), so
++        // drop a selection that no longer exists and keep quantity in range.
++        final sizeGone =
++            state.selectedSize != null &&
++            !merged.sizeOptions.contains(state.selectedSize);
++        final colorGone =
++            state.selectedColor != null &&
++            !merged.colorOptions.any((c) => c.value == state.selectedColor);
++        final maxQty = merged.maxOrderQuantity;
++        emit(
++          state.copyWith(
++            status: ProductDetailsStatus.loaded,
++            product: merged,
++            clearSize: sizeGone,
++            clearColor: colorGone,
++            quantity: state.quantity > maxQty ? maxQty : state.quantity,
++          ),
++        );
++      },
+     );
+   }
++
++  void selectSize(String size) => emit(state.copyWith(selectedSize: size));
++
++  void selectColor(String color) => emit(state.copyWith(selectedColor: color));
++
++  void increment() {
++    if (state.canIncrement) emit(state.copyWith(quantity: state.quantity + 1));
++  }
++
++  void decrement() {
++    if (state.canDecrement) emit(state.copyWith(quantity: state.quantity - 1));
++  }
+ }
+diff --git a/lib/feats/products/data/logic/product_details_state.dart b/lib/feats/products/data/logic/product_details_state.dart
+index 9983b82..e098484 100644
+--- a/lib/feats/products/data/logic/product_details_state.dart
++++ b/lib/feats/products/data/logic/product_details_state.dart
+@@ -1,5 +1,6 @@
+ import '../../../../core/errors/failure.dart';
+ import '../models/product_model.dart';
++import '../models/product_options.dart';
+ 
+ enum ProductDetailsStatus { loading, loaded, failed }
+ 
+@@ -8,21 +9,41 @@ class ProductDetailsState {
+     required this.product,
+     this.status = ProductDetailsStatus.loading,
+     this.failure,
++    this.selectedSize,
++    this.selectedColor,
++    this.quantity = 1,
+   });
+ 
+   final ProductModel product;
+   final ProductDetailsStatus status;
+   final Failure? failure;
++  final String? selectedSize;
++  final String? selectedColor;
++  final int quantity;
++
++  bool get hasSize => selectedSize != null;
++  bool get hasColor => selectedColor != null;
++  bool get canIncrement => quantity < product.maxOrderQuantity;
++  bool get canDecrement => quantity > 1;
++  num get total => product.price * quantity;
+ 
+   ProductDetailsState copyWith({
+     ProductModel? product,
+     ProductDetailsStatus? status,
+     Failure? failure,
++    String? selectedSize,
++    String? selectedColor,
++    int? quantity,
++    bool clearSize = false,
++    bool clearColor = false,
+   }) {
+     return ProductDetailsState(
+       product: product ?? this.product,
+       status: status ?? this.status,
+       failure: failure ?? this.failure,
++      selectedSize: clearSize ? null : (selectedSize ?? this.selectedSize),
++      selectedColor: clearColor ? null : (selectedColor ?? this.selectedColor),
++      quantity: quantity ?? this.quantity,
+     );
+   }
+ }
+diff --git a/lib/feats/products/data/models/product_options.dart b/lib/feats/products/data/models/product_options.dart
+new file mode 100644
+index 0000000..2311f79
+--- /dev/null
++++ b/lib/feats/products/data/models/product_options.dart
+@@ -0,0 +1,114 @@
++import 'package:flutter/material.dart';
++
++import 'product_model.dart';
++
++/// A selectable color. [value] is what gets sent to the API / shown in the
++/// order; [color] is only used to paint the swatch and may be null when the
++/// name can't be mapped to a real color (the UI then falls back to a text pill).
++class ColorOption {
++  const ColorOption({required this.value, this.color, this.labelEn});
++
++  final String value;
++  final Color? color;
++  final String? labelEn;
++
++  String label(bool isArabic) => isArabic ? value : (labelEn ?? value);
++
++  factory ColorOption.fromApi(String raw) {
++    final text = raw.trim();
++    return ColorOption(value: text, color: _resolveColor(text));
++  }
++}
++
++class ProductOptions {
++  ProductOptions._();
++
++  /// Used when the API returns no sizes for a product.
++  static const List<String> fallbackSizes = ['S', 'M', 'L', 'XL'];
++
++  /// Used when the API returns no colors for a product.
++  /// TODO(api): remove once the backend returns real `colors` per product.
++  static const List<ColorOption> fallbackColors = [
++    ColorOption(value: 'أسود', labelEn: 'Black', color: Color(0xFF111111)),
++    ColorOption(value: 'أبيض', labelEn: 'White', color: Color(0xFFF5F5F5)),
++    ColorOption(value: 'كحلي', labelEn: 'Navy', color: Color(0xFF1B2A49)),
++    ColorOption(value: 'بيج', labelEn: 'Beige', color: Color(0xFFD9C4A3)),
++  ];
++
++  static const int maxQuantity = 10;
++}
++
++extension ProductOptionsX on ProductModel {
++  bool get hasApiSizes => sizes.isNotEmpty;
++  bool get hasApiColors => colors.isNotEmpty;
++
++  List<String> get sizeOptions =>
++      hasApiSizes ? sizes : ProductOptions.fallbackSizes;
++
++  List<ColorOption> get colorOptions => hasApiColors
++      ? colors.map(ColorOption.fromApi).toList()
++      : ProductOptions.fallbackColors;
++
++  /// Resolves a stored color value back to its option (label + swatch).
++  ColorOption colorOptionFor(String value) {
++    for (final option in colorOptions) {
++      if (option.value == value) return option;
++    }
++    return ColorOption.fromApi(value);
++  }
++
++  /// Highest quantity the customer can pick in one order.
++  int get maxOrderQuantity {
++    final available = stock;
++    if (available == null) return ProductOptions.maxQuantity;
++    if (available < 1) return 1;
++    return available < ProductOptions.maxQuantity
++        ? available
++        : ProductOptions.maxQuantity;
++  }
++}
++
++String _normalize(String input) {
++  return input
++      .toLowerCase()
++      .replaceAll(RegExp('[أإآ]'), 'ا')
++      .replaceAll('ة', 'ه')
++      .replaceAll('ى', 'ي')
++      .trim();
++}
++
++// Order matters: more specific names (e.g. navy) must come before generic
++// ones (e.g. blue) so "أزرق كحلي" resolves to navy.
++final List<(List<String>, Color)> _knownColors = [
++  (['كحلي', 'navy'], const Color(0xFF1B2A49)),
++  (['اسود', 'black'], const Color(0xFF111111)),
++  (['ابيض', 'white'], const Color(0xFFF5F5F5)),
++  (['بيج', 'beige', 'كريمي', 'cream'], const Color(0xFFD9C4A3)),
++  (['رمادي', 'gray', 'grey'], const Color(0xFF8A8F98)),
++  (['ازرق', 'blue'], const Color(0xFF2F6FDE)),
++  (['اخضر', 'green'], const Color(0xFF2E8B57)),
++  (['زيتي', 'olive'], const Color(0xFF6B6B2F)),
++  (['احمر', 'red'], const Color(0xFFD64545)),
++  (['خمري', 'burgundy', 'maroon'], const Color(0xFF6D1F2F)),
++  (['بني', 'brown'], const Color(0xFF7B4B2A)),
++  (['جملي', 'camel'], const Color(0xFFC19A6B)),
++  (['اصفر', 'yellow'], const Color(0xFFF2C94C)),
++  (['برتقالي', 'orange'], const Color(0xFFF2994A)),
++  (['وردي', 'pink'], const Color(0xFFE88DB0)),
++  (['بنفسجي', 'purple'], const Color(0xFF8E5BD0)),
++];
++
++Color? _resolveColor(String raw) {
++  final hex = RegExp(r'^#?([0-9a-fA-F]{6})$').firstMatch(raw.trim());
++  if (hex != null) {
++    return Color(0xFF000000 | int.parse(hex.group(1)!, radix: 16));
++  }
++
++  final text = _normalize(raw);
++  for (final (names, color) in _knownColors) {
++    for (final name in names) {
++      if (text.contains(_normalize(name))) return color;
++    }
++  }
++  return null;
++}
+diff --git a/lib/feats/products/details/product_details_page.dart b/lib/feats/products/details/product_details_page.dart
+index c9e4f70..064b382 100644
+--- a/lib/feats/products/details/product_details_page.dart
++++ b/lib/feats/products/details/product_details_page.dart
+@@ -4,16 +4,23 @@ import 'package:solar_icons/solar_icons.dart';
+ import 'package:arab_ora_app/core/const/app_text_styles.dart';
+ import 'package:arab_ora_app/core/di/injection.dart';
+ import 'package:arab_ora_app/core/localization/app_strings.dart';
++import 'package:arab_ora_app/core/routing/app_routes.dart';
+ import 'package:arab_ora_app/core/theme/app_palette.dart';
+ import 'package:arab_ora_app/core/utils/responsive_extension.dart';
++import 'package:arab_ora_app/core/widgets/app_snackbar.dart';
+ import '../../home/shell/home_colors.dart';
++import '../../orders/data/models/checkout_args.dart';
+ import '../data/logic/product_details_cubit.dart';
+ import '../data/logic/product_details_state.dart';
+ import '../data/models/product_model.dart';
++import '../data/models/product_options.dart';
+ import '../data/repo/products_repo.dart';
+ import '../widgets/circle_icon_button.dart';
+-import '../widgets/option_chips.dart';
++import '../widgets/color_selector.dart';
+ import '../widgets/product_image.dart';
++import '../widgets/purchase_bar.dart';
++import '../widgets/quantity_stepper.dart';
++import '../widgets/size_selector.dart';
+ 
+ class ProductDetailsPage extends StatelessWidget {
+   final ProductModel product;
+@@ -43,6 +50,7 @@ class _ProductDetailsView extends StatelessWidget {
+ 
+     return Scaffold(
+       backgroundColor: palette.background,
++      bottomNavigationBar: const _BuyBar(),
+       body: BlocBuilder<ProductDetailsCubit, ProductDetailsState>(
+         builder: (context, state) {
+           final product = state.product;
+@@ -67,12 +75,7 @@ class _ProductDetailsView extends StatelessWidget {
+                       constraints: BoxConstraints(
+                         minHeight: media.size.height - imageHeight,
+                       ),
+-                      padding: EdgeInsets.fromLTRB(
+-                        24.w,
+-                        24.h,
+-                        24.w,
+-                        32.h + media.padding.bottom,
+-                      ),
++                      padding: EdgeInsets.fromLTRB(24.w, 24.h, 24.w, 24.h),
+                       decoration: BoxDecoration(
+                         color: palette.background,
+                         borderRadius: BorderRadius.vertical(
+@@ -120,6 +123,7 @@ class _Content extends StatelessWidget {
+     final strings = AppStrings.of(context);
+     final product = state.product;
+     final description = product.description(strings.isArabic);
++    final cubit = context.read<ProductDetailsCubit>();
+ 
+     return Column(
+       crossAxisAlignment: CrossAxisAlignment.start,
+@@ -220,10 +224,33 @@ class _Content extends StatelessWidget {
+           _Section(title: strings.productDescription, body: description)
+         else if (state.status == ProductDetailsStatus.loading)
+           const _DescriptionSkeleton(),
+-        if (product.sizes.isNotEmpty)
+-          OptionChips(title: strings.productSizes, values: product.sizes),
+-        if (product.colors.isNotEmpty)
+-          OptionChips(title: strings.productColors, values: product.colors),
++        SizeSelector(
++          sizes: product.sizeOptions,
++          selected: state.selectedSize,
++          onSelected: cubit.selectSize,
++        ),
++        ColorSelector(
++          options: product.colorOptions,
++          selected: state.selectedColor,
++          onSelected: cubit.selectColor,
++        ),
++        if (product.inStock)
++          Row(
++            mainAxisAlignment: MainAxisAlignment.spaceBetween,
++            children: [
++              Text(
++                strings.quantity,
++                style: AppTextStyles.cardTitle(
++                  context,
++                ).copyWith(fontSize: 16.sp, fontWeight: FontWeight.w700),
++              ),
++              QuantityStepper(
++                value: state.quantity,
++                onIncrement: state.canIncrement ? cubit.increment : null,
++                onDecrement: state.canDecrement ? cubit.decrement : null,
++              ),
++            ],
++          ),
+         if (state.status == ProductDetailsStatus.failed)
+           Row(
+             spacing: 8.w,
+@@ -334,3 +361,43 @@ class _DescriptionSkeleton extends StatelessWidget {
+     );
+   }
+ }
++
++class _BuyBar extends StatelessWidget {
++  const _BuyBar();
++
++  void _buy(BuildContext context, ProductDetailsState state) {
++    final strings = AppStrings.of(context);
++    final size = state.selectedSize;
++    final color = state.selectedColor;
++
++    if (size == null || color == null) {
++      AppSnackBar.warning(
++        context,
++        strings.selectionRequiredTitle,
++        size == null ? strings.selectSizeFirst : strings.selectColorFirst,
++      );
++      return;
++    }
++
++    Navigator.of(context).pushNamed(
++      AppRoutes.checkout,
++      arguments: CheckoutArgs(
++        product: state.product,
++        size: size,
++        color: color,
++        quantity: state.quantity,
++      ),
++    );
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    return BlocBuilder<ProductDetailsCubit, ProductDetailsState>(
++      builder: (context, state) => PurchaseBar(
++        total: state.total,
++        inStock: state.product.inStock,
++        onBuy: () => _buy(context, state),
++      ),
++    );
++  }
++}
+diff --git a/lib/feats/products/widgets/color_selector.dart b/lib/feats/products/widgets/color_selector.dart
+new file mode 100644
+index 0000000..9667937
+--- /dev/null
++++ b/lib/feats/products/widgets/color_selector.dart
+@@ -0,0 +1,191 @@
++import 'package:flutter/material.dart';
++import 'package:solar_icons/solar_icons.dart';
++import 'package:arab_ora_app/core/const/app_text_styles.dart';
++import 'package:arab_ora_app/core/localization/app_strings.dart';
++import 'package:arab_ora_app/core/theme/app_palette.dart';
++import 'package:arab_ora_app/core/utils/responsive_extension.dart';
++
++import '../../home/shell/home_colors.dart';
++import '../data/models/product_options.dart';
++
++class ColorSelector extends StatelessWidget {
++  final List<ColorOption> options;
++  final String? selected;
++  final ValueChanged<String> onSelected;
++
++  const ColorSelector({
++    super.key,
++    required this.options,
++    required this.selected,
++    required this.onSelected,
++  });
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    final strings = AppStrings.of(context);
++    ColorOption? current;
++    for (final option in options) {
++      if (option.value == selected) current = option;
++    }
++
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.start,
++      spacing: 12.h,
++      children: [
++        Row(
++          spacing: 8.w,
++          children: [
++            Text(
++              strings.productColors,
++              style: AppTextStyles.cardTitle(
++                context,
++              ).copyWith(fontSize: 16.sp, fontWeight: FontWeight.w700),
++            ),
++            if (current != null)
++              Flexible(
++                child: Text(
++                  current.label(strings.isArabic),
++                  overflow: TextOverflow.ellipsis,
++                  style: AppTextStyles.caption(
++                    context,
++                  ).copyWith(fontSize: 13.sp, color: palette.textSecondary),
++                ),
++              ),
++          ],
++        ),
++        Wrap(
++          spacing: 14.w,
++          runSpacing: 12.h,
++          children: [
++            for (final option in options)
++              option.color == null
++                  ? _ColorPill(
++                      label: option.label(strings.isArabic),
++                      selected: option.value == selected,
++                      onTap: () => onSelected(option.value),
++                    )
++                  : _ColorSwatch(
++                      option: option,
++                      label: option.label(strings.isArabic),
++                      selected: option.value == selected,
++                      onTap: () => onSelected(option.value),
++                    ),
++          ],
++        ),
++      ],
++    );
++  }
++}
++
++class _ColorSwatch extends StatelessWidget {
++  final ColorOption option;
++  final String label;
++  final bool selected;
++  final VoidCallback onTap;
++
++  const _ColorSwatch({
++    required this.option,
++    required this.label,
++    required this.selected,
++    required this.onTap,
++  });
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    final color = option.color!;
++    final checkColor = color.computeLuminance() > 0.5
++        ? Colors.black
++        : Colors.white;
++
++    return Semantics(
++      button: true,
++      selected: selected,
++      label: label,
++      excludeSemantics: true,
++      child: GestureDetector(
++        onTap: onTap,
++        behavior: HitTestBehavior.opaque,
++        child: AnimatedContainer(
++          duration: const Duration(milliseconds: 180),
++          curve: Curves.easeOut,
++          width: 44.r,
++          height: 44.r,
++          padding: EdgeInsets.all(3.r),
++          decoration: BoxDecoration(
++            shape: BoxShape.circle,
++            border: Border.all(
++              color: selected ? palette.brand : Colors.transparent,
++              width: 2,
++            ),
++          ),
++          child: DecoratedBox(
++            decoration: BoxDecoration(
++              color: color,
++              shape: BoxShape.circle,
++              border: Border.all(color: palette.border),
++            ),
++            child: selected
++                ? Icon(
++                    SolarIconsBold.checkCircle,
++                    size: 18.r,
++                    color: checkColor,
++                  )
++                : null,
++          ),
++        ),
++      ),
++    );
++  }
++}
++
++class _ColorPill extends StatelessWidget {
++  final String label;
++  final bool selected;
++  final VoidCallback onTap;
++
++  const _ColorPill({
++    required this.label,
++    required this.selected,
++    required this.onTap,
++  });
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++
++    return Semantics(
++      button: true,
++      selected: selected,
++      label: label,
++      excludeSemantics: true,
++      child: GestureDetector(
++        onTap: onTap,
++        behavior: HitTestBehavior.opaque,
++        child: AnimatedContainer(
++          duration: const Duration(milliseconds: 180),
++          curve: Curves.easeOut,
++          height: 44.r,
++          padding: EdgeInsets.symmetric(horizontal: 16.w),
++          alignment: Alignment.center,
++          decoration: BoxDecoration(
++            color: selected ? palette.brand : palette.card,
++            borderRadius: BorderRadius.circular(22.r),
++            border: Border.all(
++              color: selected ? palette.brand : palette.border,
++            ),
++          ),
++          child: Text(
++            label,
++            style: AppTextStyles.caption(context).copyWith(
++              fontSize: 13.sp,
++              fontWeight: FontWeight.w700,
++              color: selected ? palette.onBrand : palette.brand,
++            ),
++          ),
++        ),
++      ),
++    );
++  }
++}
+diff --git a/lib/feats/products/widgets/option_chips.dart b/lib/feats/products/widgets/option_chips.dart
+deleted file mode 100644
+index 3cfef64..0000000
+--- a/lib/feats/products/widgets/option_chips.dart
++++ /dev/null
+@@ -1,51 +0,0 @@
+-import 'package:flutter/material.dart';
+-import 'package:arab_ora_app/core/const/app_text_styles.dart';
+-import 'package:arab_ora_app/core/theme/app_palette.dart';
+-import 'package:arab_ora_app/core/utils/responsive_extension.dart';
+-import '../../home/shell/home_colors.dart';
+-
+-class OptionChips extends StatelessWidget {
+-  final String title;
+-  final List<String> values;
+-
+-  const OptionChips({super.key, required this.title, required this.values});
+-
+-  @override
+-  Widget build(BuildContext context) {
+-    final palette = context.colors;
+-
+-    return Column(
+-      crossAxisAlignment: CrossAxisAlignment.start,
+-      spacing: 10.h,
+-      children: [
+-        Text(
+-          title,
+-          style: AppTextStyles.cardTitle(
+-            context,
+-          ).copyWith(fontSize: 16.sp, fontWeight: FontWeight.w700),
+-        ),
+-        Wrap(
+-          spacing: 10.w,
+-          runSpacing: 10.h,
+-          children: [
+-            for (final value in values)
+-              Container(
+-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+-                decoration: BoxDecoration(
+-                  color: palette.card,
+-                  borderRadius: BorderRadius.circular(14.r),
+-                  border: Border.all(color: palette.border),
+-                ),
+-                child: Text(
+-                  value,
+-                  style: AppTextStyles.caption(
+-                    context,
+-                  ).copyWith(fontSize: 13.sp, color: palette.brand),
+-                ),
+-              ),
+-          ],
+-        ),
+-      ],
+-    );
+-  }
+-}
+diff --git a/lib/feats/products/widgets/purchase_bar.dart b/lib/feats/products/widgets/purchase_bar.dart
+new file mode 100644
+index 0000000..37c94ee
+--- /dev/null
++++ b/lib/feats/products/widgets/purchase_bar.dart
+@@ -0,0 +1,82 @@
++import 'package:flutter/material.dart';
++import 'package:arab_ora_app/core/const/app_text_styles.dart';
++import 'package:arab_ora_app/core/localization/app_strings.dart';
++import 'package:arab_ora_app/core/theme/app_palette.dart';
++import 'package:arab_ora_app/core/utils/responsive_extension.dart';
++import 'package:arab_ora_app/core/widgets/app_button.dart';
++
++import '../../home/shell/home_colors.dart';
++
++/// Sticky bottom bar of the product page: running total + "Buy now".
++class PurchaseBar extends StatelessWidget {
++  final num total;
++  final bool inStock;
++  final VoidCallback onBuy;
++
++  const PurchaseBar({
++    super.key,
++    required this.total,
++    required this.inStock,
++    required this.onBuy,
++  });
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    final strings = AppStrings.of(context);
++
++    return Container(
++      padding: EdgeInsets.fromLTRB(
++        24.w,
++        14.h,
++        24.w,
++        14.h + MediaQuery.paddingOf(context).bottom,
++      ),
++      decoration: BoxDecoration(
++        color: palette.background,
++        border: Border(top: BorderSide(color: palette.border)),
++        boxShadow: [
++          BoxShadow(
++            color: Colors.black.withValues(alpha: 0.08),
++            blurRadius: 20,
++            offset: const Offset(0, -6),
++          ),
++        ],
++      ),
++      child: Row(
++        spacing: 16.w,
++        children: [
++          Column(
++            mainAxisSize: MainAxisSize.min,
++            crossAxisAlignment: CrossAxisAlignment.start,
++            children: [
++              Text(
++                strings.total,
++                style: AppTextStyles.caption(
++                  context,
++                ).copyWith(fontSize: 12.sp, color: palette.textSecondary),
++              ),
++              Text(
++                strings.priceLabel(total),
++                style: AppTextStyles.cardTitle(context).copyWith(
++                  fontSize: 20.sp,
++                  fontWeight: FontWeight.w800,
++                  color: palette.brand,
++                ),
++              ),
++            ],
++          ),
++          Expanded(
++            child: AppButton(
++              label: inStock ? strings.buyNow : strings.outOfStock,
++              onPressed: inStock ? onBuy : null,
++              height: 52.h,
++              backgroundColor: palette.brand,
++              foregroundColor: palette.onBrand,
++            ),
++          ),
++        ],
++      ),
++    );
++  }
++}
+diff --git a/lib/feats/products/widgets/quantity_stepper.dart b/lib/feats/products/widgets/quantity_stepper.dart
+new file mode 100644
+index 0000000..36c13b3
+--- /dev/null
++++ b/lib/feats/products/widgets/quantity_stepper.dart
+@@ -0,0 +1,77 @@
++import 'package:flutter/material.dart';
++import 'package:arab_ora_app/core/const/app_text_styles.dart';
++import 'package:arab_ora_app/core/theme/app_palette.dart';
++import 'package:arab_ora_app/core/utils/responsive_extension.dart';
++
++import '../../home/shell/home_colors.dart';
++
++class QuantityStepper extends StatelessWidget {
++  final int value;
++  final VoidCallback? onIncrement;
++  final VoidCallback? onDecrement;
++
++  const QuantityStepper({
++    super.key,
++    required this.value,
++    required this.onIncrement,
++    required this.onDecrement,
++  });
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++
++    return Material(
++      color: palette.card,
++      shape: RoundedRectangleBorder(
++        borderRadius: BorderRadius.circular(14.r),
++        side: BorderSide(color: palette.border),
++      ),
++      child: Row(
++        mainAxisSize: MainAxisSize.min,
++        children: [
++          _StepButton(icon: Icons.remove_rounded, onTap: onDecrement),
++          SizedBox(
++            width: 36.w,
++            child: Text(
++              '$value',
++              textAlign: TextAlign.center,
++              style: AppTextStyles.cardTitle(
++                context,
++              ).copyWith(fontSize: 16.sp, fontWeight: FontWeight.w700),
++            ),
++          ),
++          _StepButton(icon: Icons.add_rounded, onTap: onIncrement),
++        ],
++      ),
++    );
++  }
++}
++
++class _StepButton extends StatelessWidget {
++  final IconData icon;
++  final VoidCallback? onTap;
++
++  const _StepButton({required this.icon, required this.onTap});
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    final enabled = onTap != null;
++
++    return InkWell(
++      onTap: onTap,
++      customBorder: const CircleBorder(),
++      child: Padding(
++        padding: EdgeInsets.all(10.r),
++        child: Icon(
++          icon,
++          size: 22.r,
++          color: enabled
++              ? palette.brand
++              : palette.textSecondary.withValues(alpha: 0.4),
++        ),
++      ),
++    );
++  }
++}
+diff --git a/lib/feats/products/widgets/size_selector.dart b/lib/feats/products/widgets/size_selector.dart
+new file mode 100644
+index 0000000..fa28cc5
+--- /dev/null
++++ b/lib/feats/products/widgets/size_selector.dart
+@@ -0,0 +1,102 @@
++import 'package:flutter/material.dart';
++import 'package:arab_ora_app/core/const/app_text_styles.dart';
++import 'package:arab_ora_app/core/localization/app_strings.dart';
++import 'package:arab_ora_app/core/theme/app_palette.dart';
++import 'package:arab_ora_app/core/utils/responsive_extension.dart';
++
++import '../../home/shell/home_colors.dart';
++
++class SizeSelector extends StatelessWidget {
++  final List<String> sizes;
++  final String? selected;
++  final ValueChanged<String> onSelected;
++
++  const SizeSelector({
++    super.key,
++    required this.sizes,
++    required this.selected,
++    required this.onSelected,
++  });
++
++  @override
++  Widget build(BuildContext context) {
++    final strings = AppStrings.of(context);
++
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.start,
++      spacing: 12.h,
++      children: [
++        Text(
++          strings.productSizes,
++          style: AppTextStyles.cardTitle(
++            context,
++          ).copyWith(fontSize: 16.sp, fontWeight: FontWeight.w700),
++        ),
++        Wrap(
++          spacing: 10.w,
++          runSpacing: 10.h,
++          children: [
++            for (final size in sizes)
++              _SizeBox(
++                label: size,
++                selected: size == selected,
++                onTap: () => onSelected(size),
++              ),
++          ],
++        ),
++      ],
++    );
++  }
++}
++
++class _SizeBox extends StatelessWidget {
++  final String label;
++  final bool selected;
++  final VoidCallback onTap;
++
++  const _SizeBox({
++    required this.label,
++    required this.selected,
++    required this.onTap,
++  });
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++
++    return Semantics(
++      button: true,
++      selected: selected,
++      label: label,
++      excludeSemantics: true,
++      child: GestureDetector(
++        onTap: onTap,
++        behavior: HitTestBehavior.opaque,
++        child: AnimatedContainer(
++          duration: const Duration(milliseconds: 180),
++          curve: Curves.easeOut,
++          constraints: BoxConstraints(minWidth: 52.r),
++          height: 48.r,
++          padding: EdgeInsets.symmetric(horizontal: 14.w),
++          alignment: Alignment.center,
++          decoration: BoxDecoration(
++            color: selected ? palette.brand : palette.card,
++            borderRadius: BorderRadius.circular(14.r),
++            border: Border.all(
++              color: selected ? palette.brand : palette.border,
++              width: selected ? 1.6 : 1,
++            ),
++          ),
++          child: Text(
++            label,
++            style: AppTextStyles.caption(context).copyWith(
++              fontSize: 14.sp,
++              fontWeight: FontWeight.w700,
++              color: selected ? palette.onBrand : palette.brand,
++            ),
++          ),
++        ),
++      ),
++    );
++  }
++}
+-- 
+2.43.0
+
