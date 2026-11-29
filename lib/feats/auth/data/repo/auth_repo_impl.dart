@@ -117,6 +117,25 @@ class AuthRepoImpl implements AuthRepo {
   }
 
   @override
+  Future<UserModel?> refreshSavedUser() async {
+    final result = await getProfile();
+    final user = result.fold<UserModel?>((_) => null, (user) => user);
+    if (user == null) return null;
+    try {
+      final token = await _storage.readToken();
+      if (token != null) {
+        await _storage.saveSession(
+          token: token,
+          userJson: jsonEncode(user.toJson()),
+        );
+      }
+    } catch (error) {
+      if (kDebugMode) debugPrint('Profile save failed: $error');
+    }
+    return user;
+  }
+
+  @override
   Future<void> logout() => _storage.clearSession();
 
   Future<ApiResult<UserModel>> _handleAuth(

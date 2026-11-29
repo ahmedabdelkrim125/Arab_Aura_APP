@@ -19,6 +19,7 @@ import '../data/logic/checkout_cubit.dart';
 import '../data/logic/checkout_state.dart';
 import '../data/models/checkout_args.dart';
 import '../data/repo/orders_repo.dart';
+import '../data/storage/saved_address_store.dart';
 import 'address_form_controller.dart';
 import 'widgets/address_step.dart';
 import 'widgets/checkout_stepper.dart';
@@ -58,9 +59,24 @@ class _CheckoutViewState extends State<_CheckoutView> {
   }
 
   Future<void> _prefill() async {
-    final user = await getIt<AuthRepo>().getSavedUser();
-    if (!mounted || user == null) return;
-    _form.prefillFrom(user);
+    final auth = getIt<AuthRepo>();
+
+    // 1) Account data we already have on the device.
+    final saved = await auth.getSavedUser();
+    if (!mounted) return;
+    if (saved != null) _form.prefillFrom(saved);
+
+    // 2) Last used address (governorate / city / street).
+    final lastAddress = await SavedAddressStore.read();
+    if (!mounted) return;
+    if (lastAddress != null) _form.prefillFromAddress(lastAddress);
+
+    // 3) The login response may not include the phone: ask /auth/me once.
+    if (!_form.hasPhone) {
+      final fresh = await auth.refreshSavedUser();
+      if (!mounted || fresh == null) return;
+      _form.prefillFrom(fresh);
+    }
   }
 
   @override

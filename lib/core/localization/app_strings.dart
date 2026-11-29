@@ -275,6 +275,14 @@ class AppStrings {
   String get orderNumberLabel => _t('رقم الطلب', 'Order number');
   String get continueShopping => _t('متابعة التسوق', 'Continue shopping');
 
+  String get accountInfo => _t('معلومات الحساب', 'Account info');
+  String get usernameLabel => _t('اسم المستخدم', 'Username');
+  String get settingsTitle => _t('الإعدادات', 'Settings');
+  String get appearance => _t('المظهر', 'Appearance');
+  String get darkMode => _t('الوضع الداكن', 'Dark mode');
+  String get lightMode => _t('الوضع الفاتح', 'Light mode');
+  String get languageLabel => _t('اللغة', 'Language');
+
   String get errorNoInternet => _t(
     'تأكد من اتصالك بالإنترنت وحاول مرة أخرى',
     'Check your internet connection and try again',

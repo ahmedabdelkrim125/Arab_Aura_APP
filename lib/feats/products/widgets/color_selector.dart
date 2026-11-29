@@ -168,7 +168,6 @@ class _ColorPill extends StatelessWidget {
           curve: Curves.easeOut,
           height: 44.r,
           padding: EdgeInsets.symmetric(horizontal: 16.w),
-          alignment: Alignment.center,
           decoration: BoxDecoration(
             color: selected ? palette.brand : palette.card,
             borderRadius: BorderRadius.circular(22.r),
@@ -176,13 +175,19 @@ class _ColorPill extends StatelessWidget {
               color: selected ? palette.brand : palette.border,
             ),
           ),
-          child: Text(
-            label,
-            style: AppTextStyles.caption(context).copyWith(
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w700,
-              color: selected ? palette.onBrand : palette.brand,
-            ),
+          // Min-size Row instead of `alignment`, so the pill hugs its label.
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: AppTextStyles.caption(context).copyWith(
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w700,
+                  color: selected ? palette.onBrand : palette.brand,
+                ),
+              ),
+            ],
           ),
         ),
       ),

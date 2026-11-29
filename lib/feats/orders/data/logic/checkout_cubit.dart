@@ -5,6 +5,7 @@ import '../models/create_order_request.dart';
 import '../models/shipping_address.dart';
 import '../models/shipping_type.dart';
 import '../repo/orders_repo.dart';
+import '../storage/saved_address_store.dart';
 import 'checkout_state.dart';
 
 class CheckoutCubit extends Cubit<CheckoutState> {
@@ -97,12 +98,15 @@ class CheckoutCubit extends Cubit<CheckoutState> {
           failure: failure,
         ),
       ),
-      (order) => emit(
-        state.copyWith(
-          submitStatus: CheckoutSubmitStatus.success,
-          result: order,
-        ),
-      ),
+      (order) {
+        SavedAddressStore.save(address);
+        emit(
+          state.copyWith(
+            submitStatus: CheckoutSubmitStatus.success,
+            result: order,
+          ),
+        );
+      },
     );
   }
 }

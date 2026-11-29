@@ -7,6 +7,17 @@ class ShippingAddress {
     required this.address,
   });
 
+  factory ShippingAddress.fromJson(Map<String, dynamic> json) {
+    String text(String key) => (json[key] as String?) ?? '';
+    return ShippingAddress(
+      fullName: text('fullName'),
+      phone: text('phone'),
+      governorate: text('governorate'),
+      city: text('city'),
+      address: text('address'),
+    );
+  }
+
   final String fullName;
   final String phone;
   final String governorate;
