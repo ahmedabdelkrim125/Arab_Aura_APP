@@ -101,6 +101,22 @@ class AuthRepoImpl implements AuthRepo {
   Future<bool> hasSession() => _storage.hasValidSession();
 
   @override
+  Future<UserModel?> getSavedUser() async {
+    if (!await _storage.hasValidSession()) return null;
+    final raw = await _storage.readUser();
+    if (raw == null) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return null;
+      final user = UserModel.fromJson(decoded);
+      return user.role.isEmpty ? null : user;
+    } catch (_) {
+      await _storage.clearSession();
+      return null;
+    }
+  }
+
+  @override
   Future<void> logout() => _storage.clearSession();
 
   Future<ApiResult<UserModel>> _handleAuth(

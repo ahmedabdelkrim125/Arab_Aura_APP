@@ -171,6 +171,52 @@ class AppStrings {
       ? _t('مرحباً بك في عرب أورا', 'Welcome to Arab Aura')
       : _t('مرحباً بك في عرب أورا يا $name', 'Welcome to Arab Aura, $name');
 
+  String get navHome => _t('الرئيسية', 'Home');
+  String get navExplore => _t('استكشف', 'Explore');
+  String get navCart => _t('السلة', 'Cart');
+  String get navOrders => _t('الطلبات', 'Orders');
+  String get navProducts => _t('المنتجات', 'Products');
+  String get navDeliveries => _t('التوصيلات', 'Deliveries');
+  String get navMap => _t('الخريطة', 'Map');
+  String get navWallet => _t('المحفظة', 'Wallet');
+  String get navProfile => _t('حسابي', 'Profile');
+  String get logout => _t('تسجيل الخروج', 'Log out');
+  String get comingSoon => _t('هذه الصفحة قيد التطوير', 'This page is under development');
+
+  String get homeSearchHint => _t('ابحث عن منتج', 'Search products');
+  String homeGreeting(String name) {
+    if (name.isEmpty) return _t('أهلاً بك', 'Welcome');
+    return _t('أهلاً يا $name', 'Hi $name');
+  }
+
+  String get homeSubtitle => _t(
+    'اكتشف أحدث موضة الأزياء المصرية',
+    'Discover the latest Egyptian fashion',
+  );
+  String get productsEmptyTitle => _t('لا توجد منتجات', 'No products found');
+  String get productsEmptySubtitle => _t(
+    'جرّب تغيير القسم أو كلمة البحث',
+    'Try another category or search term',
+  );
+  String get retry => _t('إعادة المحاولة', 'Try again');
+  String get outOfStock => _t('غير متوفر', 'Out of stock');
+  String priceLabel(num value) {
+    final text = value % 1 == 0
+        ? value.toInt().toString()
+        : value.toStringAsFixed(2);
+    return _t('$text ج.م', 'EGP $text');
+  }
+
+  String get productInStock => _t('متوفر', 'In stock');
+  String productLowStock(int count) =>
+      _t('متبقي $count قطع فقط', 'Only $count left');
+  String get productDescription => _t('الوصف', 'Description');
+  String get productSizes => _t('المقاسات', 'Sizes');
+  String get productColors => _t('الألوان', 'Colors');
+  String get productMaterial => _t('الخامة', 'Material');
+  String get productDetailsFailed =>
+      _t('تعذر تحميل باقي التفاصيل', "Couldn't load more details");
+
   String get errorNoInternet => _t(
     'تأكد من اتصالك بالإنترنت وحاول مرة أخرى',
     'Check your internet connection and try again',

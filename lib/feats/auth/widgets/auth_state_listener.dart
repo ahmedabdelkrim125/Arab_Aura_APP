@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arab_ora_app/core/errors/failure_message.dart';
 import 'package:arab_ora_app/core/localization/app_strings.dart';
+import 'package:arab_ora_app/core/routing/app_routes.dart';
 import 'package:arab_ora_app/core/widgets/app_snackbar.dart';
 import '../data/logic/auth_cubit.dart';
 import '../data/logic/auth_state.dart';
@@ -28,7 +29,14 @@ class AuthStateListener extends StatelessWidget {
                 ? strings.welcomeBackUser(state.user.firstName)
                 : strings.welcomeNewUser(state.user.firstName),
           );
-          onSuccess?.call(state.user);
+          if (onSuccess != null) {
+            onSuccess!(state.user);
+          } else {
+            Navigator.of(context).pushNamedAndRemoveUntil(
+              AppRoutes.homeForRole(state.user.role),
+              (route) => false,
+            );
+          }
         } else if (state is AuthFailure) {
           AppSnackBar.show(
             context,

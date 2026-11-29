@@ -1,3 +1,5 @@
+import '../network/api_endpoints.dart';
+
 class AppRoutes {
   AppRoutes._();
 
@@ -8,4 +10,17 @@ class AppRoutes {
   static const String customerSignup = '/signup/customer';
   static const String merchantSignup = '/signup/merchant';
   static const String courierSignup = '/signup/courier';
+  static const String customerHome = '/home/customer';
+  static const String merchantHome = '/home/merchant';
+  static const String courierHome = '/home/courier';
+  static const String productDetails = '/product-details';
+
+  static String homeForRole(String role) {
+    return switch (role) {
+      ApiRoles.customer => customerHome,
+      ApiRoles.seller => merchantHome,
+      ApiRoles.driver => courierHome,
+      _ => login,
+    };
+  }
 }
