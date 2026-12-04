@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/di/injection.dart';
+import '../../../cart/data/logic/cart_cubit.dart';
 import '../models/checkout_args.dart';
 import '../models/create_order_request.dart';
 import '../models/shipping_address.dart';
@@ -27,8 +29,6 @@ class CheckoutCubit extends Cubit<CheckoutState> {
     emit(state.copyWith(step: step));
   }
 
-  /// Moves one step forward. The address step advances through [saveAddress]
-  /// because it needs validated form data first.
   void next() {
     switch (state.step) {
       case CheckoutStep.review:
@@ -42,8 +42,6 @@ class CheckoutCubit extends Cubit<CheckoutState> {
     }
   }
 
-  /// Returns true when it moved to a previous step, false when already on the
-  /// first one (the caller should then close the flow).
   bool back() {
     if (state.isSubmitting) return true;
     if (state.step == CheckoutStep.review) return false;
@@ -59,6 +57,10 @@ class CheckoutCubit extends Cubit<CheckoutState> {
     emit(state.copyWith(shippingType: type));
   }
 
+  void selectPayment(PaymentMethod method) {
+    emit(state.copyWith(paymentMethod: method));
+  }
+
   Future<void> submit() async {
     if (state.isSubmitting || state.isSuccess) return;
 
@@ -70,23 +72,37 @@ class CheckoutCubit extends Cubit<CheckoutState> {
 
     emit(state.copyWith(submitStatus: CheckoutSubmitStatus.submitting));
 
-    final product = state.product;
+    final items = state.isCartCheckout
+        ? state.cartItems
+              .map(
+                (item) => OrderItemRequest(
+                  productId: item.productId,
+                  productTitle: item.title(true),
+                  brandName: item.brandName,
+                  unitPrice: item.price,
+                  quantity: item.quantity,
+                  size: item.size,
+                  color: item.color,
+                ),
+              )
+              .toList()
+        : [
+            OrderItemRequest(
+              productId: state.product!.id,
+              productTitle: state.product!.title(true),
+              brandName: state.product!.brandName,
+              unitPrice: state.product!.price,
+              quantity: state.quantity,
+              size: state.args.size,
+              color: state.args.color,
+            ),
+          ];
+
     final request = CreateOrderRequest(
       shippingType: state.shippingType,
       paymentMethod: state.paymentMethod,
       shippingAddress: address,
-      items: [
-        OrderItemRequest(
-          productId: product.id,
-          // Orders are stored in Arabic (see the Postman example).
-          productTitle: product.title(true),
-          brandName: product.brandName,
-          unitPrice: product.price,
-          quantity: state.quantity,
-          size: state.args.size,
-          color: state.args.color,
-        ),
-      ],
+      items: items,
     );
 
     final result = await _repo.createOrder(request);
@@ -100,6 +116,9 @@ class CheckoutCubit extends Cubit<CheckoutState> {
       ),
       (order) {
         SavedAddressStore.save(address);
+        if (state.isCartCheckout) {
+          getIt<CartCubit>().clear();
+        }
         emit(
           state.copyWith(
             submitStatus: CheckoutSubmitStatus.success,

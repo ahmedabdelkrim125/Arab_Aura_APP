@@ -30,7 +30,11 @@ class ProductsErrorView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 12.h,
           children: [
-            Icon(SolarIconsOutline.dangerCircle, size: 56.r, color: palette.error),
+            Icon(
+              SolarIconsOutline.dangerCircle,
+              size: 56.r,
+              color: palette.error,
+            ),
             Text(
               FailureMessage.title(strings, failure),
               textAlign: TextAlign.center,

@@ -1,18 +1,25 @@
+import '../../../cart/data/models/cart_item.dart';
 import '../../../products/data/models/product_model.dart';
 
-/// What the product page hands over to the checkout flow.
+/// What the product page or cart hands over to the checkout flow.
 class CheckoutArgs {
   const CheckoutArgs({
-    required this.product,
-    required this.size,
-    required this.color,
-    required this.quantity,
+    this.product,
+    this.size = '',
+    this.color = '',
+    this.quantity = 1,
+    this.cartItems,
   });
 
-  final ProductModel product;
-  final String size;
+  factory CheckoutArgs.fromCart(List<CartItem> items) {
+    return CheckoutArgs(cartItems: List<CartItem>.unmodifiable(items));
+  }
 
-  /// The option's API value (not the localized label).
+  final ProductModel? product;
+  final String size;
   final String color;
   final int quantity;
+  final List<CartItem>? cartItems;
+
+  bool get isCartCheckout => cartItems != null && cartItems!.isNotEmpty;
 }

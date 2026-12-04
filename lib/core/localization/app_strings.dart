@@ -181,7 +181,8 @@ class AppStrings {
   String get navWallet => _t('المحفظة', 'Wallet');
   String get navProfile => _t('حسابي', 'Profile');
   String get logout => _t('تسجيل الخروج', 'Log out');
-  String get comingSoon => _t('هذه الصفحة قيد التطوير', 'This page is under development');
+  String get comingSoon =>
+      _t('هذه الصفحة قيد التطوير', 'This page is under development');
 
   String get homeSearchHint => _t('ابحث عن منتج', 'Search products');
   String homeGreeting(String name) {
@@ -228,6 +229,26 @@ class AppStrings {
       _t('اختر المقاس أولاً', 'Please select a size first');
   String get selectColorFirst =>
       _t('اختر اللون أولاً', 'Please select a color first');
+
+  String get addToCart => _t('أضف إلى السلة', 'Add to cart');
+  String get addedToCart => _t('تمت الإضافة إلى السلة', 'Added to cart');
+  String cartItemsCount(int count) {
+    if (!isArabic) return count == 1 ? '1 item' : '$count items';
+    if (count == 1) return 'منتج واحد';
+    if (count == 2) return 'منتجان';
+    return count <= 10 ? '$count منتجات' : '$count منتجاً';
+  }
+
+  String get cartEmptyTitle => _t('السلة فارغة', 'Your cart is empty');
+  String get cartEmptySubtitle => _t(
+    'أضف منتجات من الرئيسية لتظهر هنا',
+    'Add products from Home and they will show up here',
+  );
+  String get cartBrowse => _t('تصفح المنتجات', 'Browse products');
+  String get cartShippingNote => _t(
+    'رسوم الشحن تُحسب عند إتمام الطلب',
+    'Shipping is calculated at checkout',
+  );
 
   String get checkoutTitle => _t('إتمام الشراء', 'Checkout');
   String get stepReview => _t('المراجعة', 'Review');
@@ -288,7 +309,8 @@ class AppStrings {
   String get recentSearches => _t('عمليات البحث الأخيرة', 'Recent searches');
   String get clearAll => _t('مسح الكل', 'Clear all');
   String get clearSearch => _t('مسح البحث', 'Clear search');
-  String get browseAllProducts => _t('تصفّح كل المنتجات', 'Browse all products');
+  String get browseAllProducts =>
+      _t('تصفّح كل المنتجات', 'Browse all products');
   String searchResultsFor(String query) =>
       _t('نتائج البحث عن «$query»', 'Results for "$query"');
 
@@ -347,6 +369,175 @@ class AppStrings {
     'يجب الموافقة على الشروط للمتابعة',
     'You must accept the terms to continue',
   );
+
+  // Auth Recovery & Google
+  String get forgotPasswordTitle => _t('استعادة كلمة المرور', 'Reset password');
+  String get forgotPasswordSubtitle => _t(
+    'اختر طريقة استلام رمز التحقق لإعادة تعيين كلمة المرور',
+    'Choose how you would like to receive your verification code',
+  );
+  String get sendViaEmail => _t('عبر البريد الإلكتروني', 'Via Email');
+  String get sendViaWhatsapp => _t('عبر واتساب', 'Via WhatsApp');
+  String get emailOrPhone =>
+      _t('البريد الإلكتروني أو رقم الهاتف', 'Email or phone number');
+  String get sendOtp => _t('إرسال رمز التحقق', 'Send OTP');
+  String get otpSentSuccess =>
+      _t('تم إرسال رمز التحقق بنجاح', 'Verification code sent');
+  String get verifyOtpTitle => _t('تأكيد الرمز', 'Verify code');
+  String get otpCodeLabel => _t('رمز التحقق (6 أرقام)', 'OTP code (6 digits)');
+  String get verifyCodeButton => _t('تحقق من الرمز', 'Verify code');
+  String get newPassword => _t('كلمة المرور الجديدة', 'New password');
+  String get resetPasswordButton => _t('تغيير كلمة المرور', 'Reset password');
+  String get passwordResetSuccess =>
+      _t('تم تحديث كلمة المرور بنجاح', 'Password reset successfully');
+  String get googleContinueTitle =>
+      _t('المتابعة بحساب Google', 'Continue with Google');
+  String get googleContinueHint => _t(
+    'أدخل بيانات حساب Google لتسجيل الدخول أو إنشاء حساب فوري',
+    'Enter your Google account details to sign in instantly',
+  );
+
+  // Profile & Wallet
+  String get editProfile => _t('تعديل الملف الشخصي', 'Edit profile');
+  String get profileUpdated => _t('تم تحديث الملف الشخصي', 'Profile updated');
+  String get saveChanges => _t('حفظ التغييرات', 'Save changes');
+  String get instagramUrl =>
+      _t('رابط إنستغرام (اختياري)', 'Instagram URL (optional)');
+  String get facebookUrl =>
+      _t('رابط فيسبوك (اختياري)', 'Facebook URL (optional)');
+  String get myWallet => _t('محفظتي المالية', 'My Wallet');
+  String get currentBalance => _t('الرصيد المتاح', 'Available Balance');
+  String get deposit => _t('إيداع رصيد', 'Deposit');
+  String get withdraw => _t('سحب رصيد', 'Withdraw');
+  String get amount => _t('المبلغ (ج.م)', 'Amount (EGP)');
+  String get paymentMethodLabel => _t('وسيلة الدفع', 'Payment method');
+  String get referenceNumber => _t('رقم المرجع / العملية', 'Reference number');
+  String get accountDetailsLabel =>
+      _t('رقم الحساب / المحفظة / InstaPay', 'Account / Wallet / InstaPay');
+  String get transactionsHistory => _t('سجل المعاملات', 'Transactions');
+  String get noTransactions =>
+      _t('لا توجد معاملات مالية بعد', 'No transactions yet');
+  String get depositSuccess =>
+      _t('تم الإيداع في المحفظة بنجاح', 'Deposit completed');
+  String get withdrawSuccess =>
+      _t('تم طلب السحب بنجاح', 'Withdrawal completed');
+  String get vodafoneCash => _t('فودافون كاش', 'Vodafone Cash');
+  String get instapay => _t('إنستا باي', 'InstaPay');
+  String get payWallet => _t('المحفظة الرقمية', 'Digital Wallet');
+  String get payWalletHint =>
+      _t('ادفع مباشرة من رصيد محفظتك', 'Pay directly from your wallet balance');
+  String get payVodafoneHint =>
+      _t('الدفع عبر محفظة فودافون كاش', 'Pay via Vodafone Cash wallet');
+  String get payCard => _t('بطاقة بنكية', 'Bank Card');
+  String get payCardHint => _t('فيزا أو ماستر كارد', 'Visa or Mastercard');
+  String get proceedToCheckout => _t('إتمام الشراء', 'Proceed to checkout');
+
+  // Product Reviews & AI
+  String get reviewsTitle => _t('تقييمات العملاء', 'Customer reviews');
+  String get noReviewsYet =>
+      _t('لا توجد تقييمات لهذا المنتج بعد', 'No reviews yet for this product');
+  String get addReview => _t('أضف تقييمك', 'Write a review');
+  String get reviewCommentHint => _t(
+    'شاركنا تجربتك مع الخامة والمقاس...',
+    'Share your experience with quality and fit...',
+  );
+  String get submitReview => _t('نشر التقييم', 'Submit review');
+  String get reviewAdded =>
+      _t('شكراً لك! تم إضافة تقييمك', 'Thanks! Your review has been added');
+  String get aiStudioTitle =>
+      _t('استوديو الذكاء الاصطناعي', 'AI Fashion Studio');
+  String get aiInsightsButton => _t('تحليل المقاس والستايل', 'Size & Style AI');
+  String get aiTryOnButton => _t('القياس الافتراضي AI', 'Virtual Try-On');
+  String get aiVisualSearch =>
+      _t('بحث بالصورة (ResNet-50)', 'Visual Search (ResNet-50)');
+  String get aiVisualSearchHint => _t(
+    'التقط صورة أو اخترها للعثور على منتجات مطابقة',
+    'Take or pick a photo to find matching apparel',
+  );
+  String get heightCm => _t('الطول (سم)', 'Height (cm)');
+  String get weightKg => _t('الوزن (كجم)', 'Weight (kg)');
+  String get ageYears => _t('العمر', 'Age');
+  String get skinToneLabel => _t('لون البشرة', 'Skin tone');
+  String get fitPrefLabel => _t('تفضيل القَصّة', 'Fit preference');
+  String get analyzeNow => _t('تحليل الآن', 'Analyze now');
+  String get tryOnNow => _t('ابدأ القياس الافتراضي', 'Start Virtual Try-On');
+  String get recommendedSize => _t('المقاس المقترح', 'Recommended Size');
+  String get fabricCareTitle => _t('العناية بالخامة', 'Fabric care');
+  String get stylingTipsTitle => _t('تنسيق الإطلالة', 'Styling tips');
+  String get completeLookTitle =>
+      _t('إطلالة متكاملة مقترحة', 'Complete the look');
+
+  // Orders & Tracking
+  String get noOrdersYet => _t('لا توجد طلبات حتى الآن', 'No orders yet');
+  String get noOrdersSubtitle => _t(
+    'ابدأ التسوق وستظهر طلباتك هنا مع التتبع المباشر',
+    'Start shopping and your orders will appear here',
+  );
+  String get doorstepOtpLabel => _t('رمز التسليم (OTP)', 'Doorstep OTP');
+  String get doorstepOtpHint => _t(
+    'أعطِ هذا الرمز لمندوب التوصيل بعد معاينة الطلب',
+    'Share this code with the driver after inspecting your order',
+  );
+  String get orderDetails => _t('تفاصيل الطلب', 'Order details');
+  String get trackingTimeline => _t('مراحل التوصيل', 'Tracking timeline');
+  String get trackByNumber => _t('تتبع برقم الطلب', 'Track by order number');
+
+  // Roles
+  String get roleCollectorTitle => _t('مشرف مركز تجميع', 'Hub Collector');
+  String get roleAdminTitle => _t('مدير النظام', 'Super Admin');
+  String get rolePlayTitle => _t('معاينة الأدوار (Admin)', 'Admin Role-Play');
+
+  // Seller
+  String get sellerDashboard => _t('لوحة التاجر', 'Seller Studio');
+  String get grossSales => _t('إجمالي المبيعات', 'Gross Sales');
+  String get netSales => _t('صافي المبيعات', 'Net Sales');
+  String get unitsSold => _t('القطع المباعة', 'Units Sold');
+  String get conversionRate => _t('معدل التحويل', 'Conversion');
+  String get addProduct => _t('إضافة منتج جديد', 'Add Product');
+  String get editProduct => _t('تعديل المنتج', 'Edit Product');
+  String get deleteProduct => _t('حذف المنتج', 'Delete Product');
+  String get checkDuplicate => _t('فحص التكرار AI', 'Check Duplicate AI');
+  String get generateSocialPost => _t('توليد بوست تسويقي AI', 'AI Social Post');
+  String get scrapeSocial => _t('استيراد من السوشيال', 'Social Import');
+  String get aiMarketAssistant => _t('مستشار السوق AI', 'AI Market Assistant');
+  String get askMarketPlaceholder => _t(
+    'اسأل عن الموضة الأكثر طلباً في منطقتك...',
+    'Ask about trending styles in your area...',
+  );
+  String get markReadyCollection => _t('جاهز للتجميع بالهب', 'Ready for Hub');
+  String get startProcessing => _t('بدء التجهيز', 'Start Processing');
+
+  // Collector & Hubs
+  String get navHubs => _t('المراكز', 'Micro-Hubs');
+  String get navConsolidate => _t('التجميع', 'Consolidate');
+  String get consolidateBatch =>
+      _t('تجميع الطلبات في شحنة', 'Consolidate Batch');
+  String get assignDriver => _t('تعيين كابتن التوصيل', 'Assign Driver');
+  String get activeHubs => _t('مراكز التجميع النشطة', 'Active Micro-Hubs');
+  String get hubPackages => _t('طرود المركز', 'Hub Packages');
+
+  // Driver
+  String get verifyDoorstepOtp =>
+      _t('تأكيد التسليم بـ OTP', 'Verify Doorstep OTP');
+  String get startDelivery => _t('بدء التوصيل', 'Out for Delivery');
+  String get driverOnline => _t('متاح للتوصيل', 'Online & Available');
+  String get driverOffline => _t('غير متاح حالياً', 'Offline');
+  String get updateGpsLocation => _t('تحديث الموقع المباشر', 'Update Live GPS');
+  String get earnedFees => _t('أرباح التوصيل', 'Earned Fees');
+  String get successRate => _t('نسبة النجاح', 'Success Rate');
+
+  // Admin
+  String get navOverview => _t('التحليلات', 'Overview');
+  String get navUsers => _t('المستخدمون', 'Users');
+  String get navManagement => _t('الإدارة', 'Manage');
+  String get brandsAndContracts =>
+      _t('البراندات والعقود', 'Brands & Contracts');
+  String get aiModelMetrics => _t('مؤشرات ResNet-50', 'ResNet-50 Metrics');
+  String get addUser => _t('إضافة مستخدم', 'Add User');
+  String get addBrand => _t('إضافة عقد براند', 'Add Brand Contract');
+  String get approve => _t('اعتماد', 'Approve');
+  String get suspend => _t('إيقاف', 'Suspend');
+  String get activate => _t('تفعيل', 'Activate');
 }
 
 class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {

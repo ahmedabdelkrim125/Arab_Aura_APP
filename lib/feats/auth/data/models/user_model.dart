@@ -8,18 +8,34 @@ class UserModel {
     required this.phone,
     required this.walletBalance,
     required this.profileCompleted,
+    this.avatar = '',
+    this.brandName = '',
+    this.status = 'active',
+    this.socialLinks = const <String, String>{},
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
+    final rawLinks = json['socialLinks'];
+    final links = <String, String>{};
+    if (rawLinks is Map) {
+      for (final entry in rawLinks.entries) {
+        final v = entry.value?.toString() ?? '';
+        if (v.isNotEmpty) links[entry.key.toString()] = v;
+      }
+    }
     return UserModel(
       id: ((json['id'] ?? json['_id']) as String?) ?? '',
       name: (json['name'] as String?) ?? '',
       username: (json['username'] as String?) ?? '',
       email: (json['email'] as String?) ?? '',
-      role: (json['role'] as String?) ?? '',
+      role: ((json['role'] as String?) ?? '').toLowerCase(),
       phone: (json['phone'] as String?) ?? '',
       walletBalance: (json['walletBalance'] as num?) ?? 0,
       profileCompleted: json['profileCompleted'] == true,
+      avatar: (json['avatar'] as String?) ?? '',
+      brandName: (json['brandName'] as String?) ?? '',
+      status: (json['status'] as String?) ?? 'active',
+      socialLinks: links,
     );
   }
 
@@ -31,6 +47,10 @@ class UserModel {
   final String phone;
   final num walletBalance;
   final bool profileCompleted;
+  final String avatar;
+  final String brandName;
+  final String status;
+  final Map<String, String> socialLinks;
 
   String get firstName {
     final parts = name.trim().split(RegExp(r'\s+'));
@@ -47,6 +67,10 @@ class UserModel {
       'phone': phone,
       'walletBalance': walletBalance,
       'profileCompleted': profileCompleted,
+      if (avatar.isNotEmpty) 'avatar': avatar,
+      if (brandName.isNotEmpty) 'brandName': brandName,
+      'status': status,
+      if (socialLinks.isNotEmpty) 'socialLinks': socialLinks,
     };
   }
 }

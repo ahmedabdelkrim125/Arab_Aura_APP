@@ -8,6 +8,7 @@ class SecureStorageService {
 
   static const String _tokenKey = 'auth_token';
   static const String _userKey = 'auth_user';
+  static const String _isOriginalAdminKey = 'is_original_admin';
 
   static const FlutterSecureStorage defaultStorage = FlutterSecureStorage(
     aOptions: AndroidOptions(resetOnError: true),
@@ -19,14 +20,26 @@ class SecureStorageService {
   Future<void> saveSession({
     required String token,
     required String userJson,
+    bool? isOriginalAdmin,
   }) async {
     await _storage.write(key: _tokenKey, value: token);
     await _storage.write(key: _userKey, value: userJson);
+    if (isOriginalAdmin != null) {
+      await _storage.write(
+        key: _isOriginalAdminKey,
+        value: isOriginalAdmin ? 'true' : 'false',
+      );
+    }
   }
 
   Future<String?> readToken() => _safeRead(_tokenKey);
 
   Future<String?> readUser() => _safeRead(_userKey);
+
+  Future<bool> isOriginalAdmin() async {
+    final val = await _safeRead(_isOriginalAdminKey);
+    return val == 'true';
+  }
 
   Future<bool> hasValidSession() async {
     final token = await readToken();
@@ -42,6 +55,7 @@ class SecureStorageService {
     try {
       await _storage.delete(key: _tokenKey);
       await _storage.delete(key: _userKey);
+      await _storage.delete(key: _isOriginalAdminKey);
     } catch (_) {}
   }
 

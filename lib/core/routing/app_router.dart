@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../di/injection.dart';
 import 'app_routes.dart';
 import '../../feats/auth/data/logic/auth_cubit.dart';
+import '../../feats/auth/forgot_password/forgot_password_screen.dart';
 import '../../feats/auth/login/login_screen.dart';
 import '../../feats/auth/role_selection/widgets/role_selection_screen.dart';
 import '../../feats/auth/signup/courier_signup_screen.dart';
@@ -17,6 +18,7 @@ import '../../feats/onboarding/onboarding_page.dart';
 import '../../feats/products/data/models/product_model.dart';
 import '../../feats/products/details/product_details_page.dart';
 import '../../feats/splash/splash_page.dart';
+import '../../feats/wallet/pages/wallet_page.dart';
 
 class AppRouter {
   AppRouter._();
@@ -29,6 +31,8 @@ class AppRouter {
         return _slideFade(const RoleSelectionScreen(), settings);
       case AppRoutes.login:
         return _slideFade(_authScope(const LoginScreen()), settings);
+      case AppRoutes.forgotPassword:
+        return _slideFade(const ForgotPasswordScreen(), settings);
       case AppRoutes.customerSignup:
         return _slideFade(_authScope(const CustomerSignupScreen()), settings);
       case AppRoutes.merchantSignup:
@@ -39,8 +43,14 @@ class AppRouter {
         return _fade(RoleShell(tabs: RoleTabs.customer()), settings);
       case AppRoutes.merchantHome:
         return _fade(RoleShell(tabs: RoleTabs.merchant()), settings);
+      case AppRoutes.collectorHome:
+        return _fade(RoleShell(tabs: RoleTabs.collector()), settings);
       case AppRoutes.courierHome:
         return _fade(RoleShell(tabs: RoleTabs.courier()), settings);
+      case AppRoutes.adminHome:
+        return _fade(RoleShell(tabs: RoleTabs.admin()), settings);
+      case AppRoutes.wallet:
+        return _slideFade(const WalletPage(showBack: true), settings);
       case AppRoutes.productDetails:
         final product = settings.arguments;
         if (product is ProductModel) {

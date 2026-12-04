@@ -4,6 +4,7 @@ import 'package:arab_ora_app/core/di/injection.dart';
 import 'package:arab_ora_app/core/routing/app_routes.dart';
 import 'package:arab_ora_app/core/theme/app_palette.dart';
 import 'package:arab_ora_app/core/utils/responsive_extension.dart';
+import '../../cart/data/logic/cart_cubit.dart';
 import '../../products/data/logic/products_cubit.dart';
 import '../../products/data/logic/products_state.dart';
 import '../../products/widgets/category_tabs.dart';
@@ -43,6 +44,7 @@ class _CustomerHomeViewState extends State<_CustomerHomeView> {
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+    getIt<CartCubit>().load();
   }
 
   void _onScroll() {
@@ -94,10 +96,7 @@ class _CustomerHomeViewState extends State<_CustomerHomeView> {
     if (state.status == ProductsStatus.failure && state.failure != null) {
       return SliverFillRemaining(
         hasScrollBody: false,
-        child: ProductsErrorView(
-          failure: state.failure!,
-          onRetry: cubit.retry,
-        ),
+        child: ProductsErrorView(failure: state.failure!, onRetry: cubit.retry),
       );
     }
 
@@ -206,7 +205,10 @@ class _PinnedTabsDelegate extends SliverPersistentHeaderDelegate {
   ) {
     return ColoredBox(
       color: color,
-      child: Align(alignment: Alignment.center, child: SizedBox(height: 44.h, child: child)),
+      child: Align(
+        alignment: Alignment.center,
+        child: SizedBox(height: 44.h, child: child),
+      ),
     );
   }
 

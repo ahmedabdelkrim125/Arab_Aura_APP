@@ -26,19 +26,23 @@ class ReviewStep extends StatelessWidget {
       children: [
         SectionTitle(title: strings.reviewOrderTitle),
         CheckoutCard(child: OrderItemTile(state: state)),
-        CheckoutCard(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(strings.quantity, style: AppTextStyles.fieldLabel(context)),
-              QuantityStepper(
-                value: state.quantity,
-                onIncrement: state.canIncrement ? cubit.increment : null,
-                onDecrement: state.canDecrement ? cubit.decrement : null,
-              ),
-            ],
+        if (!state.isCartCheckout)
+          CheckoutCard(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  strings.quantity,
+                  style: AppTextStyles.fieldLabel(context),
+                ),
+                QuantityStepper(
+                  value: state.quantity,
+                  onIncrement: state.canIncrement ? cubit.increment : null,
+                  onDecrement: state.canDecrement ? cubit.decrement : null,
+                ),
+              ],
+            ),
           ),
-        ),
         CheckoutCard(
           child: SummaryRow(
             label: strings.subtotal,

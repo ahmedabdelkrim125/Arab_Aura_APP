@@ -13,6 +13,7 @@ void registerAuthDependencies(GetIt getIt) {
   getIt.registerLazySingleton<AuthRepo>(
     () => AuthRepoImpl(
       getIt<AuthApi>(),
+      getIt<Dio>(),
       getIt<ApiCaller>(),
       getIt<SecureStorageService>(),
     ),

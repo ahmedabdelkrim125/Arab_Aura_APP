@@ -8,7 +8,7 @@ import '../../feats/orders/data/repo/orders_repo_impl.dart';
 
 /// Flip to `false` once the backend is ready to receive real orders from the
 /// app. While `true`, "Place order" only simulates success and nothing is sent.
-const bool useMockOrders = true;
+const bool useMockOrders = false;
 
 void registerOrdersDependencies(GetIt getIt) {
   getIt.registerLazySingleton<OrdersRepo>(

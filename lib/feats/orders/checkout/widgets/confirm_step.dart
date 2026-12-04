@@ -31,6 +31,12 @@ class ConfirmStep extends StatelessWidget {
     final shippingTitle = state.shippingType == ShippingType.express
         ? strings.shippingExpress
         : strings.shippingStandard;
+    final paymentTitle = switch (state.paymentMethod) {
+      PaymentMethod.cod => strings.payCod,
+      PaymentMethod.wallet => strings.payWallet,
+      PaymentMethod.vodafoneCash => strings.vodafoneCash,
+      PaymentMethod.card => strings.payCard,
+    };
 
     final separator = strings.isArabic ? '،' : ',';
     final secondary = AppTextStyles.cardDescription(
@@ -77,7 +83,7 @@ class ConfirmStep extends StatelessWidget {
                 onAction: () => cubit.goTo(CheckoutStep.delivery),
               ),
               Text(shippingTitle, style: AppTextStyles.fieldLabel(context)),
-              Text(strings.payCod, style: secondary),
+              Text(paymentTitle, style: secondary),
             ],
           ),
         ),

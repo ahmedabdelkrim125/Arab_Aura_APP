@@ -27,8 +27,7 @@ class ProductModel {
       id: _text(json['_id'] ?? json['id']) ?? '',
       titleAr: _text(json['titleAr']) ?? _text(json['title'] ?? json['name']),
       titleEn: _text(json['titleEn']),
-      descriptionAr:
-          _text(json['descriptionAr']) ?? _text(json['description']),
+      descriptionAr: _text(json['descriptionAr']) ?? _text(json['description']),
       descriptionEn: _text(json['descriptionEn']),
       price: _number(json['price']) ?? 0,
       oldPrice: _number(json['oldPrice']),

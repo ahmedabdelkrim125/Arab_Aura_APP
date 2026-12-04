@@ -12,6 +12,10 @@ class AuthInterceptor extends Interceptor {
   static const Set<String> _publicPaths = {
     ApiEndpoints.login,
     ApiEndpoints.register,
+    ApiEndpoints.google,
+    ApiEndpoints.forgotPassword,
+    ApiEndpoints.verifyOtp,
+    ApiEndpoints.resetPassword,
     ApiEndpoints.health,
   };
 

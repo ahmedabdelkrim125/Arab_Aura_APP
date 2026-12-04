@@ -27,7 +27,6 @@ class ProductOptions {
   static const List<String> fallbackSizes = ['S', 'M', 'L', 'XL'];
 
   /// Used when the API returns no colors for a product.
-  /// TODO(api): remove once the backend returns real `colors` per product.
   static const List<ColorOption> fallbackColors = [
     ColorOption(value: 'أسود', labelEn: 'Black', color: Color(0xFF111111)),
     ColorOption(value: 'أبيض', labelEn: 'White', color: Color(0xFFF5F5F5)),

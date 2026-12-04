@@ -7,6 +7,8 @@ import 'package:arab_ora_app/core/localization/app_strings.dart';
 import 'package:arab_ora_app/core/routing/app_routes.dart';
 import 'package:arab_ora_app/core/theme/app_palette.dart';
 import 'package:arab_ora_app/core/utils/responsive_extension.dart';
+import 'package:solar_icons/solar_icons.dart';
+import '../ai/widgets/ai_visual_search_sheet.dart';
 import '../home/shell/home_colors.dart';
 import '../products/data/logic/products_cubit.dart';
 import '../products/data/logic/products_state.dart';
@@ -222,11 +224,26 @@ class _ExploreViewState extends State<_ExploreView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 16.h,
                   children: [
-                    Text(
-                      strings.navExplore,
-                      style: AppTextStyles.cardTitle(
-                        context,
-                      ).copyWith(fontSize: 26.sp, fontWeight: FontWeight.w800),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          strings.navExplore,
+                          style: AppTextStyles.cardTitle(context).copyWith(
+                            fontSize: 26.sp,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: strings.aiVisualSearch,
+                          onPressed: () => AiVisualSearchSheet.show(context),
+                          icon: Icon(
+                            SolarIconsBold.camera,
+                            color: palette.brand,
+                            size: 24.r,
+                          ),
+                        ),
+                      ],
                     ),
                     ExploreSearchField(
                       controller: _controller,

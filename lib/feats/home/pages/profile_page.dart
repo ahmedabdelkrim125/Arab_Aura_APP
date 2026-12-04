@@ -12,9 +12,11 @@ import 'package:arab_ora_app/core/utils/responsive_extension.dart';
 import 'package:arab_ora_app/core/widgets/app_button.dart';
 import 'package:arab_ora_app/core/widgets/language_toggle_button.dart';
 import 'package:arab_ora_app/core/widgets/theme_toggle_button.dart';
+import '../../admin/data/logic/admin_role_play_controller.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../auth/data/repo/auth_repo.dart';
 import '../shell/home_colors.dart';
+import '../widgets/edit_profile_sheet.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -45,6 +47,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _logout() async {
+    getIt<AdminRolePlayController>().resetOnLogout();
     await getIt<AuthRepo>().logout();
     if (!mounted) return;
     Navigator.of(
@@ -52,10 +55,21 @@ class _ProfilePageState extends State<ProfilePage> {
     ).pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
   }
 
+  Future<void> _editProfile() async {
+    final user = _user;
+    if (user == null) return;
+    final updated = await EditProfileSheet.show(context, user);
+    if (updated != null && mounted) {
+      setState(() => _user = updated);
+    }
+  }
+
   String _roleLabel(AppStrings strings, String role) {
     return switch (role) {
       ApiRoles.seller => strings.roleMerchantTitle,
+      ApiRoles.collector => strings.roleCollectorTitle,
       ApiRoles.driver => strings.roleCourierTitle,
+      ApiRoles.admin => strings.roleAdminTitle,
       _ => strings.roleCustomerTitle,
     };
   }
@@ -123,8 +137,89 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
             ),
             if (user != null) ...[
-              SizedBox(height: 28.h),
-              _SectionLabel(strings.accountInfo),
+              SizedBox(height: 20.h),
+              InkWell(
+                borderRadius: BorderRadius.circular(18.r),
+                onTap: () => Navigator.of(context).pushNamed(AppRoutes.wallet),
+                child: Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.all(16.r),
+                  decoration: BoxDecoration(
+                    gradient: palette.primaryGradient,
+                    borderRadius: BorderRadius.circular(18.r),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44.r,
+                        height: 44.r,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        child: Icon(
+                          SolarIconsBold.wallet,
+                          color: palette.onPrimary,
+                          size: 24.r,
+                        ),
+                      ),
+                      SizedBox(width: 14.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 2.h,
+                          children: [
+                            Text(
+                              strings.myWallet,
+                              style: AppTextStyles.caption(context).copyWith(
+                                color: palette.onPrimary.withValues(alpha: 0.8),
+                              ),
+                            ),
+                            Text(
+                              strings.priceLabel(user.walletBalance),
+                              style: AppTextStyles.cardTitle(context).copyWith(
+                                color: palette.onPrimary,
+                                fontSize: 20.sp,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Directionality.of(context) == TextDirection.rtl
+                            ? SolarIconsOutline.arrowLeft
+                            : SolarIconsOutline.arrowRight,
+                        color: palette.onPrimary,
+                        size: 20.r,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(height: 24.h),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _SectionLabel(strings.accountInfo),
+                  GestureDetector(
+                    onTap: _editProfile,
+                    child: Row(
+                      spacing: 4.w,
+                      children: [
+                        Icon(
+                          SolarIconsOutline.pen,
+                          size: 16.r,
+                          color: palette.link,
+                        ),
+                        Text(
+                          strings.editProfile,
+                          style: AppTextStyles.link(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
               SizedBox(height: 10.h),
               _Card(
                 children: [

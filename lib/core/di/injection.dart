@@ -7,7 +7,22 @@ import '../network/api_caller.dart';
 import '../network/dio_factory.dart';
 import '../network/network_info.dart';
 import '../storage/secure_storage_service.dart';
+import '../../feats/admin/data/logic/admin_role_play_controller.dart';
+import '../../feats/admin/data/repo/admin_repo.dart';
+import '../../feats/admin/data/repo/admin_repo_impl.dart';
+import '../../feats/ai/data/repo/ai_repo.dart';
+import '../../feats/ai/data/repo/ai_repo_impl.dart';
+import '../../feats/auth/data/repo/auth_repo.dart';
+import '../../feats/cart/data/logic/cart_cubit.dart';
+import '../../feats/collector/data/repo/collector_repo.dart';
+import '../../feats/collector/data/repo/collector_repo_impl.dart';
+import '../../feats/driver/data/repo/driver_repo.dart';
+import '../../feats/driver/data/repo/driver_repo_impl.dart';
 import '../../feats/explore/explore_intent.dart';
+import '../../feats/seller/data/repo/seller_repo.dart';
+import '../../feats/seller/data/repo/seller_repo_impl.dart';
+import '../../feats/wallet/data/repo/wallet_repo.dart';
+import '../../feats/wallet/data/repo/wallet_repo_impl.dart';
 import 'auth_di.dart';
 import 'orders_di.dart';
 import 'products_di.dart';
@@ -32,5 +47,27 @@ Future<void> setupDependencies() async {
   registerAuthDependencies(getIt);
   registerProductsDependencies(getIt);
   registerOrdersDependencies(getIt);
+  getIt.registerLazySingleton<AiRepo>(
+    () => AiRepoImpl(getIt<Dio>(), getIt<ApiCaller>()),
+  );
+  getIt.registerLazySingleton<WalletRepo>(
+    () => WalletRepoImpl(getIt<Dio>(), getIt<ApiCaller>()),
+  );
+  getIt.registerLazySingleton<SellerRepo>(
+    () => SellerRepoImpl(getIt<Dio>(), getIt<ApiCaller>()),
+  );
+  getIt.registerLazySingleton<CollectorRepo>(
+    () => CollectorRepoImpl(getIt<Dio>(), getIt<ApiCaller>()),
+  );
+  getIt.registerLazySingleton<DriverRepo>(
+    () => DriverRepoImpl(getIt<Dio>(), getIt<ApiCaller>()),
+  );
+  getIt.registerLazySingleton<AdminRepo>(
+    () => AdminRepoImpl(getIt<Dio>(), getIt<ApiCaller>()),
+  );
   getIt.registerLazySingleton<ExploreIntent>(ExploreIntent.new);
+  getIt.registerLazySingleton<CartCubit>(() => CartCubit(getIt<AuthRepo>()));
+  getIt.registerLazySingleton<AdminRolePlayController>(
+    () => AdminRolePlayController(getIt<AuthRepo>()),
+  );
 }

@@ -1,16 +1,21 @@
+import 'package:dio/dio.dart';
+
 import '../../../../core/network/api_caller.dart';
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/api_result.dart';
 import '../api/products_api.dart';
 import '../models/product_category.dart';
 import '../models/product_model.dart';
+import '../models/product_review_model.dart';
 import '../models/products_page.dart';
 import '../models/products_response.dart';
 import 'products_repo.dart';
 
 class ProductsRepoImpl implements ProductsRepo {
-  ProductsRepoImpl(this._api, this._caller);
+  ProductsRepoImpl(this._api, this._dio, this._caller);
 
   final ProductsApi _api;
+  final Dio _dio;
   final ApiCaller _caller;
 
   @override
@@ -47,6 +52,57 @@ class ProductsRepoImpl implements ProductsRepo {
       (failure) => ApiFailure<List<ProductCategory>>(failure),
       (data) => ApiSuccess<List<ProductCategory>>(data.categories),
     );
+  }
+
+  @override
+  Future<ApiResult<List<ProductReviewModel>>> getReviews(String productId) {
+    return _caller.call(() async {
+      final path = ApiEndpoints.productReviews.replaceFirst(
+        '{${ApiPaths.id}}',
+        Uri.encodeComponent(productId),
+      );
+      final res = await _dio.get<dynamic>(path);
+      final root = res.data is Map<String, dynamic>
+          ? res.data as Map<String, dynamic>
+          : const <String, dynamic>{};
+      final raw = root['data'];
+      if (raw is! List) return const <ProductReviewModel>[];
+      return raw
+          .whereType<Map<String, dynamic>>()
+          .map(ProductReviewModel.fromJson)
+          .toList();
+    });
+  }
+
+  @override
+  Future<ApiResult<ProductReviewModel>> addReview(
+    String productId, {
+    required int rating,
+    required String comment,
+    String? sizeBought,
+  }) {
+    return _caller.call(() async {
+      final path = ApiEndpoints.productReviews.replaceFirst(
+        '{${ApiPaths.id}}',
+        Uri.encodeComponent(productId),
+      );
+      final res = await _dio.post<dynamic>(
+        path,
+        data: {
+          'rating': rating,
+          'comment': comment.trim(),
+          if (sizeBought != null && sizeBought.isNotEmpty)
+            'sizeBought': sizeBought,
+        },
+      );
+      final root = res.data is Map<String, dynamic>
+          ? res.data as Map<String, dynamic>
+          : const <String, dynamic>{};
+      final data = root['data'];
+      return ProductReviewModel.fromJson(
+        data is Map<String, dynamic> ? data : const <String, dynamic>{},
+      );
+    });
   }
 
   bool _hasMore(ProductsResponse response, int page, int limit) {

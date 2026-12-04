@@ -1,4 +1,5 @@
 import '../../../../core/errors/failure.dart';
+import '../../../cart/data/models/cart_item.dart';
 import '../../../products/data/models/product_model.dart';
 import '../../../products/data/models/product_options.dart';
 import '../models/checkout_args.dart';
@@ -33,13 +34,25 @@ class CheckoutState {
   final OrderResult? result;
   final Failure? failure;
 
-  ProductModel get product => args.product;
+  bool get isCartCheckout => args.isCartCheckout;
+  List<CartItem> get cartItems => args.cartItems ?? const <CartItem>[];
+  ProductModel? get product => args.product;
+
   bool get isSubmitting => submitStatus == CheckoutSubmitStatus.submitting;
   bool get isSuccess => submitStatus == CheckoutSubmitStatus.success;
-  bool get canIncrement => quantity < product.maxOrderQuantity;
-  bool get canDecrement => quantity > 1;
+  bool get canIncrement =>
+      !isCartCheckout &&
+      product != null &&
+      quantity < product!.maxOrderQuantity;
+  bool get canDecrement => !isCartCheckout && quantity > 1;
 
-  num get subtotal => product.price * quantity;
+  num get subtotal {
+    if (isCartCheckout) {
+      return cartItems.fold<num>(0, (sum, item) => sum + item.lineTotal);
+    }
+    return (product?.price ?? 0) * quantity;
+  }
+
   num get shippingFee => shippingType.estimatedFee;
   num get total => subtotal + shippingFee;
 

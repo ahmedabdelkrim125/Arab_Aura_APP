@@ -8,6 +8,7 @@ import 'package:arab_ora_app/core/routing/app_routes.dart';
 import 'package:arab_ora_app/core/theme/app_palette.dart';
 import 'package:arab_ora_app/core/utils/responsive_extension.dart';
 import 'package:arab_ora_app/core/widgets/app_snackbar.dart';
+import '../../ai/widgets/ai_fashion_studio_sheet.dart';
 import '../../home/shell/home_colors.dart';
 import '../../orders/data/models/checkout_args.dart';
 import '../data/logic/product_details_cubit.dart';
@@ -18,6 +19,7 @@ import '../data/repo/products_repo.dart';
 import '../widgets/circle_icon_button.dart';
 import '../widgets/color_selector.dart';
 import '../widgets/product_image.dart';
+import '../widgets/product_reviews_section.dart';
 import '../widgets/purchase_bar.dart';
 import '../widgets/quantity_stepper.dart';
 import '../widgets/size_selector.dart';
@@ -234,6 +236,59 @@ class _Content extends StatelessWidget {
           selected: state.selectedColor,
           onSelected: cubit.selectColor,
         ),
+        Row(
+          spacing: 10.w,
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => AiFashionStudioSheet.show(
+                  context,
+                  product,
+                  tryOnMode: false,
+                ),
+                icon: Icon(SolarIconsOutline.magicStick_3, size: 18.r),
+                label: Text(
+                  strings.aiInsightsButton,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                style: OutlinedButton.styleFrom(
+                  padding: EdgeInsets.symmetric(
+                    vertical: 12.h,
+                    horizontal: 8.w,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14.r),
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => AiFashionStudioSheet.show(
+                  context,
+                  product,
+                  tryOnMode: true,
+                ),
+                icon: Icon(SolarIconsOutline.tShirt, size: 18.r),
+                label: Text(
+                  strings.aiTryOnButton,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                style: OutlinedButton.styleFrom(
+                  padding: EdgeInsets.symmetric(
+                    vertical: 12.h,
+                    horizontal: 8.w,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14.r),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
         if (product.inStock)
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -267,6 +322,10 @@ class _Content extends StatelessWidget {
               ),
             ],
           ),
+        ProductReviewsSection(
+          productId: product.id,
+          sizes: product.sizeOptions,
+        ),
       ],
     );
   }

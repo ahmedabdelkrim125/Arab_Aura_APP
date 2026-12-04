@@ -83,10 +83,9 @@ class ProductCard extends StatelessWidget {
                       product.brandName!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.caption(context).copyWith(
-                        fontSize: 11.sp,
-                        color: palette.textSecondary,
-                      ),
+                      style: AppTextStyles.caption(
+                        context,
+                      ).copyWith(fontSize: 11.sp, color: palette.textSecondary),
                     ),
                   Text(
                     product.title(strings.isArabic),
@@ -176,11 +175,9 @@ class _Badge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: AppTextStyles.caption(context).copyWith(
-          fontSize: 11.sp,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
+        style: AppTextStyles.caption(
+          context,
+        ).copyWith(fontSize: 11.sp, fontWeight: FontWeight.w700, color: color),
       ),
     );
   }
