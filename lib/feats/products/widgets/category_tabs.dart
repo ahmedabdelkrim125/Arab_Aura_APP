@@ -68,7 +68,9 @@ class _CategoryChip extends StatelessWidget {
           gradient: selected ? palette.primaryGradient : null,
           color: selected ? null : palette.card,
           borderRadius: BorderRadius.circular(22.r),
-          border: Border.all(color: selected ? Colors.transparent : palette.border),
+          border: Border.all(
+            color: selected ? Colors.transparent : palette.border,
+          ),
         ),
         child: AnimatedDefaultTextStyle(
           duration: const Duration(milliseconds: 260),

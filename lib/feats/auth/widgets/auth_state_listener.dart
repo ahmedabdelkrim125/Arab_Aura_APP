@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arab_ora_app/core/di/injection.dart';
 import 'package:arab_ora_app/core/errors/failure_message.dart';
 import 'package:arab_ora_app/core/localization/app_strings.dart';
 import 'package:arab_ora_app/core/routing/app_routes.dart';
 import 'package:arab_ora_app/core/widgets/app_snackbar.dart';
+import '../../admin/data/logic/admin_role_play_controller.dart';
 import '../data/logic/auth_cubit.dart';
 import '../data/logic/auth_state.dart';
 import '../data/models/user_model.dart';
@@ -21,6 +23,7 @@ class AuthStateListener extends StatelessWidget {
         final strings = AppStrings.of(context);
 
         if (state is AuthSuccess) {
+          getIt<AdminRolePlayController>().syncFromSession();
           final isLogin = state.action == AuthAction.login;
           AppSnackBar.success(
             context,

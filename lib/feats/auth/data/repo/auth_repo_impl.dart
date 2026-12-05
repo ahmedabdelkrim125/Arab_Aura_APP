@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/network/api_caller.dart';
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../core/storage/secure_storage_service.dart';
 import '../../../../core/utils/jwt_utils.dart';
@@ -12,9 +14,10 @@ import '../models/user_model.dart';
 import 'auth_repo.dart';
 
 class AuthRepoImpl implements AuthRepo {
-  AuthRepoImpl(this._api, this._caller, this._storage);
+  AuthRepoImpl(this._api, this._dio, this._caller, this._storage);
 
   final AuthApi _api;
+  final Dio _dio;
   final ApiCaller _caller;
   final SecureStorageService _storage;
 
@@ -35,6 +38,26 @@ class AuthRepoImpl implements AuthRepo {
         LoginRequest(email: _normalizeEmail(email), password: password),
       ),
     );
+    return _handleAuth(result);
+  }
+
+  @override
+  Future<ApiResult<UserModel>> googleLogin({
+    required String email,
+    required String name,
+    String role = 'customer',
+  }) async {
+    final result = await _caller.call(() async {
+      final res = await _dio.post<dynamic>(
+        ApiEndpoints.google,
+        data: {
+          'email': _normalizeEmail(email),
+          'name': name.trim(),
+          'role': role,
+        },
+      );
+      return AuthResponse.fromJson(res.data as Map<String, dynamic>);
+    });
     return _handleAuth(result);
   }
 
@@ -62,6 +85,114 @@ class AuthRepoImpl implements AuthRepo {
       ),
     );
     return _handleAuth(result);
+  }
+
+  @override
+  Future<ApiResult<String>> forgotPassword({
+    required String identifier,
+    required String method,
+  }) async {
+    final clean = identifier.trim();
+    final isEmail = method == 'email';
+    return _caller.call(() async {
+      final res = await _dio.post<dynamic>(
+        ApiEndpoints.forgotPassword,
+        data: {
+          'identifier': isEmail ? _normalizeEmail(clean) : clean,
+          if (isEmail) 'email': _normalizeEmail(clean) else 'phone': clean,
+          'method': method,
+        },
+      );
+      final map = res.data is Map<String, dynamic>
+          ? res.data as Map<String, dynamic>
+          : const <String, dynamic>{};
+      return (map['message'] as String?) ?? '';
+    });
+  }
+
+  @override
+  Future<ApiResult<String>> verifyOtp({
+    required String identifier,
+    required String otpCode,
+  }) async {
+    return _caller.call(() async {
+      final res = await _dio.post<dynamic>(
+        ApiEndpoints.verifyOtp,
+        data: {'identifier': identifier.trim(), 'otpCode': otpCode.trim()},
+      );
+      final map = res.data is Map<String, dynamic>
+          ? res.data as Map<String, dynamic>
+          : const <String, dynamic>{};
+      return (map['message'] as String?) ?? '';
+    });
+  }
+
+  @override
+  Future<ApiResult<String>> resetPassword({
+    required String identifier,
+    required String otpCode,
+    required String newPassword,
+  }) async {
+    return _caller.call(() async {
+      final res = await _dio.post<dynamic>(
+        ApiEndpoints.resetPassword,
+        data: {
+          'identifier': identifier.trim(),
+          'otpCode': otpCode.trim(),
+          'newPassword': newPassword,
+        },
+      );
+      final map = res.data is Map<String, dynamic>
+          ? res.data as Map<String, dynamic>
+          : const <String, dynamic>{};
+      return (map['message'] as String?) ?? '';
+    });
+  }
+
+  @override
+  Future<ApiResult<UserModel>> updateProfile({
+    String? name,
+    String? phone,
+    String? avatar,
+    String? newPassword,
+    Map<String, String>? socialLinks,
+  }) async {
+    final payload = <String, dynamic>{
+      if (_clean(name) != null) 'name': _clean(name),
+      if (_clean(phone) != null) 'phone': _clean(phone),
+      if (avatar != null) 'avatar': avatar,
+      if (_clean(newPassword) != null) 'newPassword': newPassword,
+      if (socialLinks != null) 'socialLinks': socialLinks,
+    };
+
+    final result = await _caller.call(() async {
+      final res = await _dio.put<dynamic>(ApiEndpoints.profile, data: payload);
+      return UserResponse.fromJson(res.data as Map<String, dynamic>);
+    });
+
+    switch (result) {
+      case ApiFailure<UserResponse>(:final failure):
+        return ApiFailure<UserModel>(failure);
+      case ApiSuccess<UserResponse>(:final data):
+        final user = data.data;
+        if (!data.success || user == null) {
+          return ApiFailure<UserModel>(
+            Failure(type: FailureType.server, serverMessage: data.message),
+          );
+        }
+        try {
+          final token = await _storage.readToken();
+          if (token != null) {
+            await _storage.saveSession(
+              token: token,
+              userJson: jsonEncode(user.toJson()),
+            );
+          }
+        } catch (error) {
+          if (kDebugMode) debugPrint('Profile save failed: $error');
+        }
+        return ApiSuccess<UserModel>(user);
+    }
   }
 
   @override
@@ -101,6 +232,9 @@ class AuthRepoImpl implements AuthRepo {
   Future<bool> hasSession() => _storage.hasValidSession();
 
   @override
+  Future<bool> isOriginalAdmin() => _storage.isOriginalAdmin();
+
+  @override
   Future<UserModel?> getSavedUser() async {
     if (!await _storage.hasValidSession()) return null;
     final raw = await _storage.readUser();
@@ -127,6 +261,7 @@ class AuthRepoImpl implements AuthRepo {
         await _storage.saveSession(
           token: token,
           userJson: jsonEncode(user.toJson()),
+          isOriginalAdmin: user.role == ApiRoles.admin ? true : null,
         );
       }
     } catch (error) {
@@ -161,6 +296,7 @@ class AuthRepoImpl implements AuthRepo {
           await _storage.saveSession(
             token: auth.token,
             userJson: jsonEncode(auth.user.toJson()),
+            isOriginalAdmin: auth.user.role == ApiRoles.admin,
           );
         } catch (error) {
           if (kDebugMode) debugPrint('Session save failed: $error');

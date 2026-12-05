@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 /// Index of the "Explore" tab in the customer shell.
 const int customerExploreTab = 1;
 
+const int customerCartTab = 2;
+
 /// Lets pages inside a tab ask the shell to switch tabs
 /// (e.g. the Home search bar opening Explore).
 class ShellScope extends InheritedWidget {

@@ -7,6 +7,12 @@ abstract interface class AuthRepo {
     required String password,
   });
 
+  Future<ApiResult<UserModel>> googleLogin({
+    required String email,
+    required String name,
+    String role = 'customer',
+  });
+
   Future<ApiResult<UserModel>> register({
     required String name,
     required String email,
@@ -17,6 +23,30 @@ abstract interface class AuthRepo {
     String? brandName,
   });
 
+  Future<ApiResult<String>> forgotPassword({
+    required String identifier,
+    required String method,
+  });
+
+  Future<ApiResult<String>> verifyOtp({
+    required String identifier,
+    required String otpCode,
+  });
+
+  Future<ApiResult<String>> resetPassword({
+    required String identifier,
+    required String otpCode,
+    required String newPassword,
+  });
+
+  Future<ApiResult<UserModel>> updateProfile({
+    String? name,
+    String? phone,
+    String? avatar,
+    String? newPassword,
+    Map<String, String>? socialLinks,
+  });
+
   Future<ApiResult<void>> registerDeviceToken({
     required String deviceToken,
     required String deviceType,
@@ -25,6 +55,8 @@ abstract interface class AuthRepo {
   Future<ApiResult<UserModel>> getProfile();
 
   Future<bool> hasSession();
+
+  Future<bool> isOriginalAdmin();
 
   Future<UserModel?> getSavedUser();
 

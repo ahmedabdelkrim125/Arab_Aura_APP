@@ -16,8 +16,10 @@ class _ProductCardSkeletonState extends State<ProductCardSkeleton>
     duration: const Duration(milliseconds: 900),
   )..repeat(reverse: true);
 
-  late final Animation<double> _opacity = Tween<double>(begin: 0.45, end: 1)
-      .animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+  late final Animation<double> _opacity = Tween<double>(
+    begin: 0.45,
+    end: 1,
+  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
 
   @override
   void dispose() {
@@ -53,9 +55,7 @@ class _ProductCardSkeletonState extends State<ProductCardSkeleton>
           children: [
             Expanded(
               child: ClipRRect(
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(19.r),
-                ),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(19.r)),
                 child: ColoredBox(
                   color: palette.fieldFill,
                   child: const SizedBox.expand(),

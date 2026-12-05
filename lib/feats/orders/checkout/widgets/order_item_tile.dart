@@ -9,7 +9,7 @@ import '../../../products/data/models/product_options.dart';
 import '../../../products/widgets/product_image.dart';
 import '../../data/logic/checkout_state.dart';
 
-/// Product line shown in the review and confirm steps.
+/// Product line(s) shown in the review and confirm steps.
 class OrderItemTile extends StatelessWidget {
   final CheckoutState state;
 
@@ -17,10 +17,63 @@ class OrderItemTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (state.isCartCheckout) {
+      return Column(
+        spacing: 14.h,
+        children: [
+          for (var i = 0; i < state.cartItems.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: context.colors.border),
+            _SingleTile(
+              imageUrl: state.cartItems[i].imageUrl,
+              brandName: state.cartItems[i].brandName,
+              title: state.cartItems[i].title(AppStrings.of(context).isArabic),
+              size: state.cartItems[i].size,
+              colorValue: state.cartItems[i].color,
+              price: state.cartItems[i].price,
+              quantity: state.cartItems[i].quantity,
+            ),
+          ],
+        ],
+      );
+    }
+
+    final product = state.product!;
+    return _SingleTile(
+      imageUrl: product.imageUrl,
+      brandName: product.brandName,
+      title: product.title(AppStrings.of(context).isArabic),
+      size: state.args.size,
+      colorValue: state.args.color,
+      price: product.price,
+      quantity: state.quantity,
+    );
+  }
+}
+
+class _SingleTile extends StatelessWidget {
+  final String? imageUrl;
+  final String? brandName;
+  final String title;
+  final String size;
+  final String colorValue;
+  final num price;
+  final int quantity;
+
+  const _SingleTile({
+    required this.imageUrl,
+    required this.brandName,
+    required this.title,
+    required this.size,
+    required this.colorValue,
+    required this.price,
+    required this.quantity,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     final palette = context.colors;
     final strings = AppStrings.of(context);
-    final product = state.product;
-    final color = product.colorOptionFor(state.args.color);
+    final color = ColorOption.fromApi(colorValue);
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -31,7 +84,7 @@ class OrderItemTile extends StatelessWidget {
           child: SizedBox(
             width: 84.w,
             height: 104.h,
-            child: ProductImage(url: product.imageUrl),
+            child: ProductImage(url: imageUrl),
           ),
         ),
         Expanded(
@@ -39,15 +92,15 @@ class OrderItemTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 8.h,
             children: [
-              if (product.brandName != null)
+              if (brandName != null)
                 Text(
-                  product.brandName!,
+                  brandName!,
                   style: AppTextStyles.caption(
                     context,
                   ).copyWith(fontSize: 12.sp),
                 ),
               Text(
-                product.title(strings.isArabic),
+                title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.cardTitle(
@@ -58,12 +111,12 @@ class OrderItemTile extends StatelessWidget {
                 spacing: 8.w,
                 runSpacing: 6.h,
                 children: [
-                  _Tag(text: '${strings.sizeLabel}: ${state.args.size}'),
+                  _Tag(text: '${strings.sizeLabel}: $size'),
                   _Tag(text: color.label(strings.isArabic), dot: color.color),
                 ],
               ),
               Text(
-                '${strings.priceLabel(product.price)}  ×  ${state.quantity}',
+                '${strings.priceLabel(price)}  ×  $quantity',
                 style: AppTextStyles.cardTitle(context).copyWith(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w700,

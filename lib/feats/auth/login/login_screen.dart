@@ -15,6 +15,7 @@ import '../widgets/auth_scaffold.dart';
 import '../widgets/auth_state_listener.dart';
 import '../widgets/auth_submit_button.dart';
 import '../widgets/email_field.dart';
+import 'widgets/google_auth_sheet.dart';
 import 'widgets/login_options_row.dart';
 import 'widgets/or_divider.dart';
 import 'widgets/social_buttons.dart';
@@ -101,6 +102,8 @@ class _LoginScreenState extends State<LoginScreen> {
             child: LoginOptionsRow(
               remember: _remember,
               onRememberChanged: (value) => setState(() => _remember = value),
+              onForgotPassword: () =>
+                  Navigator.of(context).pushNamed(AppRoutes.forgotPassword),
             ),
           ),
           SizedBox(height: 16.h),
@@ -113,7 +116,16 @@ class _LoginScreenState extends State<LoginScreen> {
           SizedBox(height: 18.h),
           FadeSlideIn(
             index: 6,
-            child: SocialButtons(onApple: () {}, onGoogle: () {}),
+            child: SocialButtons(
+              onApple: () {},
+              onGoogle: () async {
+                final cubit = context.read<AuthCubit>();
+                final data = await GoogleAuthSheet.show(context);
+                if (data != null && mounted) {
+                  cubit.googleLogin(email: data.email, name: data.name);
+                }
+              },
+            ),
           ),
           SizedBox(height: 20.h),
           FadeSlideIn(

@@ -4,6 +4,7 @@ import 'package:arab_ora_app/core/di/injection.dart';
 import 'package:arab_ora_app/core/localization/app_strings.dart';
 import 'package:arab_ora_app/core/utils/responsive_extension.dart';
 import '../../auth/data/models/user_model.dart';
+import '../../cart/widgets/cart_badge_button.dart';
 import '../../auth/data/repo/auth_repo.dart';
 
 class HomeHeader extends StatefulWidget {
@@ -24,18 +25,29 @@ class _HomeHeaderState extends State<HomeHeader> {
       future: _user,
       builder: (context, snapshot) {
         final name = snapshot.data?.firstName ?? '';
-        return Column(
+        return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 4.h,
+          spacing: 12.w,
           children: [
-            Text(
-              strings.homeGreeting(name),
-              style: AppTextStyles.authTitle(context).copyWith(fontSize: 26.sp),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 4.h,
+                children: [
+                  Text(
+                    strings.homeGreeting(name),
+                    style: AppTextStyles.authTitle(
+                      context,
+                    ).copyWith(fontSize: 26.sp),
+                  ),
+                  Text(
+                    strings.homeSubtitle,
+                    style: AppTextStyles.cardDescription(context),
+                  ),
+                ],
+              ),
             ),
-            Text(
-              strings.homeSubtitle,
-              style: AppTextStyles.cardDescription(context),
-            ),
+            const CartBadgeButton(),
           ],
         );
       },

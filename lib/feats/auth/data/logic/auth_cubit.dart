@@ -22,6 +22,29 @@ class AuthCubit extends Cubit<AuthState> {
     );
   }
 
+  Future<void> googleLogin({
+    required String email,
+    required String name,
+    String role = 'customer',
+  }) async {
+    if (state is AuthLoading) return;
+    emit(const AuthLoading(AuthAction.login));
+
+    final result = await _repo.googleLogin(
+      email: email,
+      name: name,
+      role: role,
+    );
+    if (isClosed) return;
+
+    emit(
+      result.fold<AuthState>(
+        (failure) => AuthFailure(AuthAction.login, failure),
+        (user) => AuthSuccess(AuthAction.login, user),
+      ),
+    );
+  }
+
   Future<void> register({
     required String name,
     required String email,
