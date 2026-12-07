@@ -5,9 +5,12 @@ import 'package:arab_ora_app/core/localization/app_strings.dart';
 import 'package:arab_ora_app/core/theme/app_palette.dart';
 import 'package:arab_ora_app/core/utils/responsive_extension.dart';
 import 'package:arab_ora_app/core/utils/validators.dart';
+import 'package:arab_ora_app/core/widgets/app_snackbar.dart';
 import 'package:arab_ora_app/core/widgets/app_text_field.dart';
 
 import '../../../auth/widgets/phone_field.dart';
+import '../../../map/data/egypt_geo.dart';
+import '../../../map/data/location_service.dart';
 import '../../data/models/egypt_governorates.dart';
 import '../address_form_controller.dart';
 import 'checkout_common.dart';
@@ -50,8 +53,118 @@ class AddressStep extends StatelessWidget {
             textInputAction: TextInputAction.done,
             validator: Validators.notEmpty(strings),
           ),
+          _GpsPinButton(form: form),
         ],
       ),
+    );
+  }
+}
+
+class _GpsPinButton extends StatefulWidget {
+  const _GpsPinButton({required this.form});
+
+  final AddressFormController form;
+
+  @override
+  State<_GpsPinButton> createState() => _GpsPinButtonState();
+}
+
+class _GpsPinButtonState extends State<_GpsPinButton> {
+  bool _busy = false;
+
+  Future<void> _pin() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    const service = LocationService();
+    final access = await service.ensureAccess(request: true);
+    if (!mounted) return;
+    final strings = AppStrings.of(context);
+    if (access == LocationAccess.granted) {
+      final pos = await service.current();
+      if (!mounted) return;
+      if (pos != null &&
+          pos.latitude >= 21.5 &&
+          pos.latitude <= 32.5 &&
+          pos.longitude >= 24.5 &&
+          pos.longitude <= 37.5) {
+        widget.form.setCoordinates(pos.latitude, pos.longitude);
+        setState(() => _busy = false);
+        AppSnackBar.success(context, strings.locationPinned, '${pos.latitude.toStringAsFixed(4)}, ${pos.longitude.toStringAsFixed(4)}');
+        return;
+      }
+    }
+    // Fallback to selected city/governorate centre when emulator GPS is outside Egypt.
+    final fallback = EgyptGeo.lookup(
+      governorate: widget.form.governorate.value,
+      city: widget.form.city.text,
+    );
+    setState(() => _busy = false);
+    if (fallback != null) {
+      widget.form.setCoordinates(fallback.latitude, fallback.longitude);
+      AppSnackBar.success(
+        context,
+        strings.locationPinned,
+        '${fallback.latitude.toStringAsFixed(4)}, ${fallback.longitude.toStringAsFixed(4)}',
+      );
+    } else {
+      AppSnackBar.info(
+        context,
+        strings.locationDeniedTitle,
+        strings.locationDeniedBody,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.colors;
+    final strings = AppStrings.of(context);
+    return ValueListenableBuilder<double?>(
+      valueListenable: widget.form.lat,
+      builder: (context, latVal, _) {
+        final pinned = latVal != null && widget.form.lng.value != null;
+        return InkWell(
+          borderRadius: BorderRadius.circular(14.r),
+          onTap: _pin,
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+            decoration: BoxDecoration(
+              color: pinned
+                  ? palette.accent.withValues(alpha: 0.1)
+                  : palette.fieldFill,
+              borderRadius: BorderRadius.circular(14.r),
+              border: Border.all(
+                color: pinned ? palette.accent : palette.border,
+              ),
+            ),
+            child: Row(
+              spacing: 10.w,
+              children: [
+                Icon(
+                  SolarIconsBold.mapPointWave,
+                  size: 20.r,
+                  color: pinned ? palette.accent : palette.primary,
+                ),
+                Expanded(
+                  child: Text(
+                    pinned ? strings.locationPinned : strings.pinCurrentLocation,
+                    style: AppTextStyles.caption(context).copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: pinned ? palette.accent : palette.text,
+                    ),
+                  ),
+                ),
+                if (_busy)
+                  SizedBox(
+                    width: 16.r,
+                    height: 16.r,
+                    child: const CircularProgressIndicator(strokeWidth: 2),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

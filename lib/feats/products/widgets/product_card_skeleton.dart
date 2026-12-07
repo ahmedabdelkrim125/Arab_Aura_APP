@@ -1,31 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:arab_ora_app/core/theme/app_palette.dart';
 import 'package:arab_ora_app/core/utils/responsive_extension.dart';
+import 'package:arab_ora_app/core/widgets/app_loader.dart';
 
-class ProductCardSkeleton extends StatefulWidget {
+class ProductCardSkeleton extends StatelessWidget {
   const ProductCardSkeleton({super.key});
-
-  @override
-  State<ProductCardSkeleton> createState() => _ProductCardSkeletonState();
-}
-
-class _ProductCardSkeletonState extends State<ProductCardSkeleton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat(reverse: true);
-
-  late final Animation<double> _opacity = Tween<double>(
-    begin: 0.45,
-    end: 1,
-  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
 
   Widget _line(Color color, double width) {
     return Container(
@@ -42,8 +21,7 @@ class _ProductCardSkeletonState extends State<ProductCardSkeleton>
   Widget build(BuildContext context) {
     final palette = context.colors;
 
-    return FadeTransition(
-      opacity: _opacity,
+    return AppShimmer(
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: palette.card,

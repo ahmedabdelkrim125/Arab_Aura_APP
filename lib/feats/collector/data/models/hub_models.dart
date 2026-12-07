@@ -83,17 +83,33 @@ class HubPackage {
     required this.status,
     required this.driverName,
     required this.ordersCount,
+    this.destinationArea = '',
+    this.totalRevenue = 0,
   });
 
   factory HubPackage.fromJson(Map<String, dynamic> json) {
     final orders = json['orders'];
+    var driver = (json['driverName'] ?? '').toString().trim();
+    if (driver.isEmpty && orders is List) {
+      for (final item in orders) {
+        if (item is Map<String, dynamic>) {
+          final dn = (item['driverName'] ?? '').toString().trim();
+          if (dn.isNotEmpty) {
+            driver = dn;
+            break;
+          }
+        }
+      }
+    }
     return HubPackage(
       packageId: (json['packageId'] ?? json['_id'] ?? '').toString(),
       status: (json['status'] ?? '').toString(),
-      driverName: (json['driverName'] ?? '').toString(),
+      driverName: driver,
       ordersCount: orders is List
           ? orders.length
           : ((json['ordersCount'] as num?) ?? 0).toInt(),
+      destinationArea: (json['destinationArea'] ?? '').toString(),
+      totalRevenue: (json['totalRevenue'] as num?) ?? 0,
     );
   }
 
@@ -101,4 +117,6 @@ class HubPackage {
   final String status;
   final String driverName;
   final int ordersCount;
+  final String destinationArea;
+  final num totalRevenue;
 }

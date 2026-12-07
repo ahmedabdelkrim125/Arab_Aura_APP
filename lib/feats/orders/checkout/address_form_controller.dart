@@ -12,6 +12,8 @@ class AddressFormController {
   final TextEditingController city = TextEditingController();
   final TextEditingController address = TextEditingController();
   final ValueNotifier<String?> governorate = ValueNotifier<String?>(null);
+  final ValueNotifier<double?> lat = ValueNotifier<double?>(null);
+  final ValueNotifier<double?> lng = ValueNotifier<double?>(null);
 
   static final RegExp _egyptianMobile = RegExp(r'^01[0125][0-9]{8}$');
 
@@ -30,6 +32,13 @@ class AddressFormController {
     if (city.text.isEmpty) city.text = saved.city;
     if (address.text.isEmpty) address.text = saved.address;
     governorate.value ??= saved.governorate;
+    lat.value ??= saved.lat;
+    lng.value ??= saved.lng;
+  }
+
+  void setCoordinates(double latitude, double longitude) {
+    lat.value = latitude;
+    lng.value = longitude;
   }
 
   bool get hasPhone => phone.text.isNotEmpty;
@@ -57,6 +66,8 @@ class AddressFormController {
       governorate: selected,
       city: city.text.trim(),
       address: address.text.trim(),
+      lat: lat.value,
+      lng: lng.value,
     );
   }
 
@@ -66,5 +77,7 @@ class AddressFormController {
     city.dispose();
     address.dispose();
     governorate.dispose();
+    lat.dispose();
+    lng.dispose();
   }
 }

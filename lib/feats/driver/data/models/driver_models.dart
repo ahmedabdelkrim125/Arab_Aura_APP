@@ -13,10 +13,18 @@ class DriverMetrics {
       successRate: (json['successRate'] ?? '0%').toString(),
       rating: (json['rating'] ?? '5.0').toString(),
       assignedCount:
-          ((json['assignedCount'] ?? json['totalAssigned'] ?? 0) as num)
+          ((json['assignedCount'] ??
+                      json['totalAssigned'] ??
+                      json['activeDeliveries'] ??
+                      0)
+                  as num)
               .toInt(),
       deliveredCount:
-          ((json['deliveredCount'] ?? json['completedDeliveries'] ?? 0) as num)
+          ((json['deliveredCount'] ??
+                      json['completedDeliveries'] ??
+                      json['totalDelivered'] ??
+                      0)
+                  as num)
               .toInt(),
     );
   }

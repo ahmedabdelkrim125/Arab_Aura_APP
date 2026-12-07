@@ -17,6 +17,14 @@ import '../../orders/data/models/order_model.dart';
 import '../../admin/data/repo/admin_repo.dart';
 import '../data/repo/collector_repo.dart';
 
+enum _CollectorStageFilter {
+  all,
+  needsBatch,
+  needsDriver,
+  readyForDriver,
+  inTransit,
+}
+
 class CollectorOrdersPage extends StatefulWidget {
   const CollectorOrdersPage({super.key});
 
@@ -30,6 +38,7 @@ class _CollectorOrdersPageState extends State<CollectorOrdersPage> {
   Failure? _failure;
   List<OrderModel> _orders = const [];
   final Set<String> _selectedIds = {};
+  _CollectorStageFilter _filter = _CollectorStageFilter.all;
 
   @override
   void initState() {
@@ -57,6 +66,42 @@ class _CollectorOrdersPageState extends State<CollectorOrdersPage> {
     );
   }
 
+  bool _needsBatch(OrderModel o) =>
+      o.status == 'ready_for_collection' ||
+      ((o.packageId ?? '').isEmpty &&
+          o.status != 'out_for_delivery' &&
+          o.status != 'delivered');
+
+  bool _needsDriver(OrderModel o) =>
+      o.status == 'collected_in_hub' && (o.driverName ?? '').trim().isEmpty;
+
+  bool _readyForDriver(OrderModel o) =>
+      o.status == 'collected_in_hub' && (o.driverName ?? '').trim().isNotEmpty;
+
+  bool _inTransit(OrderModel o) => o.status == 'out_for_delivery';
+
+  int _countFor(_CollectorStageFilter f) {
+    return switch (f) {
+      _CollectorStageFilter.all => _orders.length,
+      _CollectorStageFilter.needsBatch => _orders.where(_needsBatch).length,
+      _CollectorStageFilter.needsDriver => _orders.where(_needsDriver).length,
+      _CollectorStageFilter.readyForDriver =>
+        _orders.where(_readyForDriver).length,
+      _CollectorStageFilter.inTransit => _orders.where(_inTransit).length,
+    };
+  }
+
+  List<OrderModel> get _filteredOrders {
+    return switch (_filter) {
+      _CollectorStageFilter.all => _orders,
+      _CollectorStageFilter.needsBatch => _orders.where(_needsBatch).toList(),
+      _CollectorStageFilter.needsDriver => _orders.where(_needsDriver).toList(),
+      _CollectorStageFilter.readyForDriver =>
+        _orders.where(_readyForDriver).toList(),
+      _CollectorStageFilter.inTransit => _orders.where(_inTransit).toList(),
+    };
+  }
+
   Future<void> _consolidate() async {
     if (_selectedIds.isEmpty || _submitting) return;
     final pkgId = 'PKG-OCT-${1000 + Random().nextInt(8999)}';
@@ -75,26 +120,33 @@ class _CollectorOrdersPageState extends State<CollectorOrdersPage> {
         title: FailureMessage.title(strings, f),
         message: FailureMessage.message(strings, f),
       ),
-      (msg) {
+      (msg) async {
         AppSnackBar.success(context, pkgId, msg);
-        _load();
+        await _load();
+        if (mounted) _assignDriver(pkgId);
       },
     );
   }
 
-  /// Driver names for the picker. The backend matches a driver to deliveries
-  /// by exact name, so picking from the real list avoids typos. Falls back to
-  /// an empty list (free-text field) if this account can't list users.
+  /// Driver names for quick picking. Combines `/admin/users` (when running as
+  /// Admin) with distinct driver names already observed on hub orders so real
+  /// Collector accounts (which receive 403 on `/admin/users`) still get valid
+  /// clickable suggestions alongside manual entry.
   Future<List<String>> _driverNames() async {
+    final seen = <String>{};
     final res = await getIt<AdminRepo>().getUsers();
-    return res.fold(
-      (_) => const <String>[],
-      (users) => users
-          .where((u) => u.role == 'driver' && u.name.trim().isNotEmpty)
-          .map((u) => u.name.trim())
-          .toSet()
-          .toList(),
-    );
+    res.fold((_) {}, (users) {
+      for (final u in users) {
+        if (u.role == 'driver' && u.name.trim().isNotEmpty) {
+          seen.add(u.name.trim());
+        }
+      }
+    });
+    for (final o in _orders) {
+      final dn = o.driverName?.trim() ?? '';
+      if (dn.isNotEmpty) seen.add(dn);
+    }
+    return seen.toList();
   }
 
   Future<void> _assignDriver(String initialPkg) async {
@@ -112,26 +164,30 @@ class _CollectorOrdersPageState extends State<CollectorOrdersPage> {
           title: Text(strings.assignDriver),
           content: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 10.h,
             children: [
               AppTextField(controller: pkgCtrl, hint: 'Package ID'),
-              if (names.isNotEmpty)
-                DropdownButtonFormField<String>(
-                  initialValue: drvCtrl.text,
-                  isExpanded: true,
-                  items: [
+              if (names.isNotEmpty) ...[
+                Wrap(
+                  spacing: 6.w,
+                  runSpacing: 6.h,
+                  children: [
                     for (final n in names)
-                      DropdownMenuItem(value: n, child: Text(n)),
+                      ChoiceChip(
+                        label: Text(n),
+                        selected: drvCtrl.text.trim() == n,
+                        onSelected: (_) => setLocal(() => drvCtrl.text = n),
+                      ),
                   ],
-                  onChanged: (v) => setLocal(() => drvCtrl.text = v ?? ''),
-                )
-              else
-                AppTextField(
-                  controller: drvCtrl,
-                  hint: strings.isArabic
-                      ? 'اسم السائق (مطابق لاسمه في حسابه)'
-                      : "Driver's name (exactly as in their account)",
                 ),
+              ],
+              AppTextField(
+                controller: drvCtrl,
+                hint: strings.isArabic
+                    ? 'اسم السائق (مطابق لاسمه في حسابه)'
+                    : "Driver's name (exactly as in their account)",
+              ),
             ],
           ),
           actions: [
@@ -167,10 +223,30 @@ class _CollectorOrdersPageState extends State<CollectorOrdersPage> {
     );
   }
 
+  String _stageHint(OrderModel o, AppStrings strings) {
+    if (o.status == 'delivered') return strings.sellerHintDelivered;
+    if (o.status == 'out_for_delivery') return strings.inTransit;
+    if (_needsDriver(o)) return strings.filterNeedsDriver;
+    if (_readyForDriver(o)) {
+      return '${strings.filterReadyForDriver} • ${strings.driverLabel(o.driverName!)}';
+    }
+    if (_needsBatch(o)) return strings.filterNeedsConsolidation;
+    return OrderModel.localizedStatus(o.status, strings.isArabic);
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = context.colors;
     final strings = AppStrings.of(context);
+    final visible = _filteredOrders;
+
+    final filters = [
+      (_CollectorStageFilter.all, strings.filterAll),
+      (_CollectorStageFilter.needsBatch, strings.filterNeedsConsolidation),
+      (_CollectorStageFilter.needsDriver, strings.filterNeedsDriver),
+      (_CollectorStageFilter.readyForDriver, strings.filterReadyForDriver),
+      (_CollectorStageFilter.inTransit, strings.filterTransit),
+    ];
 
     return SafeArea(
       bottom: false,
@@ -193,6 +269,36 @@ class _CollectorOrdersPageState extends State<CollectorOrdersPage> {
                       style: AppTextStyles.authTitle(
                         context,
                       ).copyWith(fontSize: 26.sp),
+                    ),
+                    Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.all(12.r),
+                      decoration: BoxDecoration(
+                        color: palette.accent.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(14.r),
+                        border: Border.all(
+                          color: palette.accent.withValues(alpha: 0.28),
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 8.w,
+                        children: [
+                          Icon(
+                            SolarIconsBold.infoCircle,
+                            size: 18.r,
+                            color: palette.accent,
+                          ),
+                          Expanded(
+                            child: Text(
+                              strings.collectorGuide,
+                              style: AppTextStyles.caption(
+                                context,
+                              ).copyWith(color: palette.text, height: 1.45),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     Row(
                       spacing: 10.w,
@@ -218,11 +324,12 @@ class _CollectorOrdersPageState extends State<CollectorOrdersPage> {
                           child: AppButton(
                             label: strings.assignDriver,
                             variant: AppButtonVariant.outlined,
-                            onPressed: () => _assignDriver(
-                              _orders.isNotEmpty
-                                  ? (_orders.first.packageId ?? 'PKG-OCT-9001')
-                                  : 'PKG-OCT-9001',
-                            ),
+                            onPressed: () {
+                              final target =
+                                  _orders.where(_needsDriver).firstOrNull ??
+                                  _orders.firstOrNull;
+                              _assignDriver(target?.packageId ?? 'PKG-OCT-9001');
+                            },
                             height: 46.h,
                             radius: 14.r,
                             textStyle: AppTextStyles.caption(
@@ -231,6 +338,47 @@ class _CollectorOrdersPageState extends State<CollectorOrdersPage> {
                           ),
                         ),
                       ],
+                    ),
+                    SizedBox(
+                      height: 36.h,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: filters.length,
+                        separatorBuilder: (_, _) => SizedBox(width: 8.w),
+                        itemBuilder: (context, i) {
+                          final (f, label) = filters[i];
+                          final active = _filter == f;
+                          final count = _countFor(f);
+                          return GestureDetector(
+                            onTap: () => setState(() => _filter = f),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              padding: EdgeInsets.symmetric(horizontal: 12.w),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: active
+                                    ? palette.brand
+                                    : palette.fieldFill,
+                                borderRadius: BorderRadius.circular(18.r),
+                                border: Border.all(
+                                  color: active
+                                      ? palette.brand
+                                      : palette.border,
+                                ),
+                              ),
+                              child: Text(
+                                '$label ($count)',
+                                style: AppTextStyles.caption(context).copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: active
+                                      ? palette.onBrand
+                                      : palette.text,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ],
                 ),
@@ -260,14 +408,24 @@ class _CollectorOrdersPageState extends State<CollectorOrdersPage> {
                   ),
                 ),
               )
+            else if (visible.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: Text(
+                    strings.noOrdersYet,
+                    style: AppTextStyles.cardDescription(context),
+                  ),
+                ),
+              )
             else
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 24.h),
                 sliver: SliverList.separated(
-                  itemCount: _orders.length,
+                  itemCount: visible.length,
                   separatorBuilder: (_, _) => SizedBox(height: 10.h),
                   itemBuilder: (context, index) {
-                    final o = _orders[index];
+                    final o = visible[index];
                     final selected = _selectedIds.contains(o.lookupId);
                     return InkWell(
                       borderRadius: BorderRadius.circular(16.r),
@@ -329,10 +487,23 @@ class _CollectorOrdersPageState extends State<CollectorOrdersPage> {
                                       context,
                                     ),
                                   ),
+                                  Text(
+                                    _stageHint(o, strings),
+                                    style: AppTextStyles.caption(context)
+                                        .copyWith(
+                                          color: _needsDriver(o)
+                                              ? palette.brand
+                                              : palette.textSecondary,
+                                          fontWeight: _needsDriver(o)
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                        ),
+                                  ),
                                 ],
                               ),
                             ),
                             IconButton(
+                              tooltip: strings.assignDriver,
                               onPressed: () =>
                                   _assignDriver(o.packageId ?? 'PKG-OCT-9001'),
                               icon: Icon(

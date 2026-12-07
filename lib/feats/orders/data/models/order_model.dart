@@ -45,6 +45,7 @@ class OrderModel {
     required this.orderNumber,
     required this.customerName,
     required this.customerPhone,
+    this.customerEmail,
     required this.governorate,
     required this.city,
     required this.address,
@@ -65,6 +66,11 @@ class OrderModel {
     required this.driverPlate,
     required this.items,
     required this.createdAt,
+    this.updatedAt,
+    this.driverId,
+    this.hubAddress,
+    this.hubCity,
+    this.hubLocation,
     this.driverLocation,
     this.destinationLocation,
   });
@@ -88,6 +94,9 @@ class OrderModel {
     final driver = json['driver'] is Map<String, dynamic>
         ? json['driver'] as Map<String, dynamic>
         : null;
+    final driverId = driver != null
+        ? (driver['_id'] ?? driver['id'])?.toString()
+        : (json['driver'] is String ? json['driver'] as String : null);
 
     return OrderModel(
       id: (json['_id'] ?? json['id'] ?? '').toString(),
@@ -95,6 +104,7 @@ class OrderModel {
       customerName: (json['customerName'] ?? addr?['fullName'] ?? '')
           .toString(),
       customerPhone: (json['customerPhone'] ?? addr?['phone'] ?? '').toString(),
+      customerEmail: (json['customerEmail'] ?? addr?['email'])?.toString(),
       governorate: (json['governorate'] ?? addr?['governorate'] ?? '')
           .toString(),
       city: (json['city'] ?? addr?['city'] ?? '').toString(),
@@ -110,14 +120,22 @@ class OrderModel {
       packageId: json['packageId']?.toString(),
       hubName: (hub?['nameAr'] ?? hub?['name'])?.toString(),
       hubCode: hub?['code']?.toString(),
-      driverName: json['driverName']?.toString(),
-      driverPhone: json['driverPhone']?.toString(),
+      hubAddress: hub?['address']?.toString(),
+      hubCity: hub?['city']?.toString(),
+      hubLocation: hub == null
+          ? null
+          : GeoParse.fromJson(
+              hub,
+              keys: const ['location', 'coordinates', 'coords'],
+            ),
+      driverId: driverId,
+      driverName: (json['driverName'] ?? driver?['name'])?.toString(),
+      driverPhone: (json['driverPhone'] ?? driver?['phone'])?.toString(),
       driverVehicle: json['driverVehicle']?.toString(),
       driverPlate: json['driverPlate']?.toString(),
       items: parsedItems,
       createdAt: DateTime.tryParse((json['createdAt'] ?? '').toString()),
-      // Optional: only present if the backend exposes the live driver
-      // position / geocoded drop-off on the order payload.
+      updatedAt: DateTime.tryParse((json['updatedAt'] ?? '').toString()),
       driverLocation:
           GeoParse.fromJson(
             json,
@@ -128,16 +146,27 @@ class OrderModel {
               'currentLocation',
             ],
           ) ??
+          GeoParse.fromJson(
+            json,
+            direct: true,
+            keys: const ['driverLocation'],
+          ) ??
           (driver == null
               ? null
               : GeoParse.fromJson(
                   driver,
                   keys: const ['location', 'currentLocation', 'coordinates'],
                 )),
-      destinationLocation: GeoParse.fromJson(
-        addr ?? const <String, dynamic>{},
-        keys: const ['location', 'coordinates', 'coords'],
-      ),
+      destinationLocation:
+          GeoParse.fromJson(
+            addr ?? const <String, dynamic>{},
+            keys: const ['location', 'coordinates', 'coords'],
+          ) ??
+          GeoParse.fromJson(
+            json,
+            direct: true,
+            keys: const ['deliveryLocation', 'destinationLocation'],
+          ),
     );
   }
 
@@ -145,6 +174,7 @@ class OrderModel {
   final String orderNumber;
   final String customerName;
   final String customerPhone;
+  final String? customerEmail;
   final String governorate;
   final String city;
   final String address;
@@ -159,12 +189,17 @@ class OrderModel {
   final String? packageId;
   final String? hubName;
   final String? hubCode;
+  final String? hubAddress;
+  final String? hubCity;
+  final LatLng? hubLocation;
+  final String? driverId;
   final String? driverName;
   final String? driverPhone;
   final String? driverVehicle;
   final String? driverPlate;
   final List<OrderLineItem> items;
   final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   /// Live driver position, when the API provides it.
   final LatLng? driverLocation;

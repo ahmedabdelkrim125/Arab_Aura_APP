@@ -1,9 +1,12 @@
 import '../../../../core/network/api_result.dart';
+import '../../../orders/data/models/order_model.dart';
 import '../../../products/data/models/product_model.dart';
 import '../models/seller_models.dart';
 
 abstract interface class SellerRepo {
   Future<ApiResult<SellerMetrics>> getMetrics();
+
+  Future<ApiResult<List<OrderModel>>> getOrders();
 
   Future<ApiResult<List<ProductModel>>> getProducts();
 

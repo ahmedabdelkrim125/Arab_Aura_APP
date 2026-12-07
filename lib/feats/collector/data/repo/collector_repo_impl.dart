@@ -109,7 +109,8 @@ class CollectorRepoImpl implements CollectorRepo {
       final root = res.data is Map<String, dynamic>
           ? res.data as Map<String, dynamic>
           : const <String, dynamic>{};
-      final raw = root['data'];
+      final data = root['data'];
+      final raw = data is Map<String, dynamic> ? data['packages'] : data;
       if (raw is! List) return const <HubPackage>[];
       return raw
           .whereType<Map<String, dynamic>>()

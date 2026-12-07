@@ -159,5 +159,50 @@ void main() {
     });
     expect(aiMetrics.accuracyPercent, 82.33);
     expect(aiMetrics.recall5Percent, closeTo(94.0, 0.01));
+
+    final trackedOrder = OrderModel.fromJson({
+      '_id': 'ord2',
+      'orderNumber': 'ORD-2200',
+      'deliveryLat': 30.5593,
+      'deliveryLng': 31.0105,
+      'hub': {
+        'nameAr': 'مركز أكتوبر',
+        'code': 'HUB-OCT-01',
+        'latitude': 29.9723,
+        'longitude': 30.9412,
+      },
+      'driver': 'drv1',
+      'driverName': 'أحمد',
+    });
+    expect(trackedOrder.destinationLocation?.latitude, closeTo(30.5593, 0.0001));
+    expect(trackedOrder.destinationLocation?.longitude, closeTo(31.0105, 0.0001));
+    expect(trackedOrder.hubLocation?.latitude, closeTo(29.9723, 0.0001));
+    expect(trackedOrder.driverId, 'drv1');
+
+    final pkg = HubPackage.fromJson({
+      'packageId': 'PKG-OCT-7701',
+      'status': 'out_for_delivery',
+      'ordersCount': 1,
+      'orders': [
+        {'driverName': 'الكابتن أحمد محمود'},
+      ],
+    });
+    expect(pkg.packageId, 'PKG-OCT-7701');
+    expect(pkg.driverName, 'الكابتن أحمد محمود');
+
+    final driverUser = UserModel.fromJson({
+      '_id': 'drv1',
+      'name': 'الكابتن',
+      'username': 'driver',
+      'email': 'driver@aura.com',
+      'role': 'driver',
+      'phone': '010',
+      'currentLat': 30.0074,
+      'currentLng': 30.9733,
+      'isOnline': true,
+    });
+    expect(driverUser.currentLat, closeTo(30.0074, 0.0001));
+    expect(driverUser.currentLng, closeTo(30.9733, 0.0001));
+    expect(driverUser.isOnline, isTrue);
   });
 }

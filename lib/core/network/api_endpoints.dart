@@ -31,6 +31,7 @@ class ApiEndpoints {
   static const String walletWithdraw = '/wallet/withdraw';
 
   static const String sellerMetrics = '/seller/metrics';
+  static const String sellerOrders = '/seller/orders';
   static const String sellerProducts = '/seller/products';
   static const String sellerScrapeSocial = '/seller/scrape-social';
 

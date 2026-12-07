@@ -11,6 +11,7 @@ import 'package:arab_ora_app/core/utils/responsive_extension.dart';
 import 'package:arab_ora_app/core/widgets/app_button.dart';
 import 'package:arab_ora_app/core/widgets/app_snackbar.dart';
 import 'package:arab_ora_app/core/widgets/app_text_field.dart';
+import '../../../core/const/app_colors.dart';
 import '../../ai/data/repo/ai_repo.dart';
 import '../../home/shell/home_colors.dart';
 import '../data/models/seller_models.dart';
@@ -185,7 +186,7 @@ class _SellerDashboardPageState extends State<SellerDashboardPage> {
                           label: strings.conversionRate,
                           value: _metrics!.conversionRate,
                           icon: SolarIconsBold.chartSquare,
-                          color: const Color(0xFFF97F3B),
+                          color: AppColors.navyLight,
                         ),
                       ],
                     ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:arab_ora_app/core/theme/app_palette.dart';
 import 'package:arab_ora_app/core/utils/responsive_extension.dart';
 
@@ -133,10 +134,9 @@ class _AppButtonState extends State<AppButton> {
   Widget _content(Color foreground) {
     if (widget.isLoading) {
       return Center(
-        child: SizedBox(
-          width: 24.r,
-          height: 24.r,
-          child: CircularProgressIndicator(strokeWidth: 2.4, color: foreground),
+        child: LoadingAnimationWidget.threeArchedCircle(
+          color: foreground,
+          size: 24.r,
         ),
       );
     }

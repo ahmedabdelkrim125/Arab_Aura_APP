@@ -51,6 +51,10 @@ class CreateOrderRequest {
     'shippingType': shippingType.apiValue,
     'paymentMethod': paymentMethod.apiValue,
     'shippingAddress': shippingAddress.toJson(),
+    if (shippingAddress.lat != null && shippingAddress.lng != null) ...{
+      'deliveryLat': shippingAddress.lat,
+      'deliveryLng': shippingAddress.lng,
+    },
     'items': items.map((item) => item.toJson()).toList(),
   };
 }

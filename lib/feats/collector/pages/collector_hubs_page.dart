@@ -9,6 +9,7 @@ import 'package:arab_ora_app/core/theme/app_palette.dart';
 import 'package:arab_ora_app/core/utils/responsive_extension.dart';
 import 'package:arab_ora_app/core/widgets/app_button.dart';
 import '../../home/shell/home_colors.dart';
+import '../../orders/data/models/order_model.dart';
 import '../data/models/hub_models.dart';
 import '../data/repo/collector_repo.dart';
 
@@ -91,7 +92,10 @@ class _CollectorHubsPageState extends State<CollectorHubsPage> {
                 ListTile(
                   leading: const Icon(SolarIconsOutline.box),
                   title: Text(pkg.packageId),
-                  subtitle: Text('${pkg.status} • ${pkg.driverName}'),
+                  subtitle: Text(
+                    '${OrderModel.localizedStatus(pkg.status, strings.isArabic)}'
+                    '${pkg.driverName.isEmpty ? '' : ' • ${strings.driverLabel(pkg.driverName)}'}',
+                  ),
                   trailing: Text('${pkg.ordersCount}'),
                 ),
           ],
@@ -159,7 +163,7 @@ class _CollectorHubsPageState extends State<CollectorHubsPage> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  'Handled: ${_metrics!.totalHandled}',
+                                  '${strings.handledLabel}: ${_metrics!.totalHandled}',
                                   style: AppTextStyles.cardTitle(
                                     context,
                                   ).copyWith(color: palette.onPrimary),
@@ -173,7 +177,9 @@ class _CollectorHubsPageState extends State<CollectorHubsPage> {
                               ],
                             ),
                             Text(
-                              'Pending: ${_metrics!.pendingCollection} • In Hub: ${_metrics!.receivedInHub} • Dispatched: ${_metrics!.dispatchedToDrivers}',
+                              '${strings.pendingLabel}: ${_metrics!.pendingCollection} • '
+                              '${strings.inHubLabel}: ${_metrics!.receivedInHub} • '
+                              '${strings.dispatchedLabel}: ${_metrics!.dispatchedToDrivers}',
                               style: AppTextStyles.caption(context).copyWith(
                                 color: palette.onPrimary.withValues(
                                   alpha: 0.85,

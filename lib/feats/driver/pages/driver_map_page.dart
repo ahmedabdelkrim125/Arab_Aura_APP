@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:solar_icons/solar_icons.dart';
+import 'package:arab_ora_app/core/const/app_colors.dart';
 import 'package:arab_ora_app/core/const/app_text_styles.dart';
 import 'package:arab_ora_app/core/di/injection.dart';
 import 'package:arab_ora_app/core/errors/failure.dart';
@@ -14,6 +16,9 @@ import 'package:arab_ora_app/core/utils/responsive_extension.dart';
 import 'package:arab_ora_app/core/widgets/app_button.dart';
 import 'package:arab_ora_app/core/widgets/app_snackbar.dart';
 
+import '../../auth/data/repo/auth_repo.dart';
+import '../../collector/data/models/hub_models.dart';
+import '../../collector/data/repo/collector_repo.dart';
 import '../../home/shell/home_colors.dart';
 import '../../map/data/egypt_geo.dart';
 import '../../map/data/geocoding_service.dart';
@@ -29,8 +34,8 @@ import '../widgets/delivery_actions.dart';
 import '../widgets/delivery_steps.dart';
 
 /// Uber-style live map for couriers: own GPS position (pushed to the API while
-/// online), the active deliveries as drop-off pins and a route to the selected
-/// one with ETA and distance.
+/// online), origin micro-hub, active deliveries as drop-off pins, and a live
+/// road route with ETA and distance.
 class DriverMapPage extends StatefulWidget {
   const DriverMapPage({super.key});
 
@@ -40,10 +45,12 @@ class DriverMapPage extends StatefulWidget {
 
 class _DriverMapPageState extends State<DriverMapPage>
     with WidgetsBindingObserver {
-  static const double _rerouteMeters = 150;
+  static const double _rerouteMeters = 90;
+  static const double _maxRouteMeters = 250000;
 
   late final DriverTrackingController _tracking = DriverTrackingController(
     repo: getIt<DriverRepo>(),
+    authRepo: getIt<AuthRepo>(),
   );
   final MapController _map = MapController();
   final RouteService _routes = getIt<RouteService>();
@@ -60,13 +67,13 @@ class _DriverMapPageState extends State<DriverMapPage>
 
   List<OrderModel> _deliveries = const [];
   final Map<String, LatLng> _destinations = {};
+  final Map<String, MicroHub> _hubsByCode = {};
   String? _selectedId;
-
-  static const double _maxRouteMeters = 250000;
 
   bool _tooFar = false;
   final Set<String> _arrived = {};
   Timer? _ticker;
+  Timer? _refreshTimer;
   RouteInfo? _route;
   LatLng? _routeFrom;
   String? _routeFor;
@@ -84,22 +91,37 @@ class _DriverMapPageState extends State<DriverMapPage>
     return s == null ? null : _destinations[s.lookupId];
   }
 
+  LatLng? _hubPointFor(OrderModel? order) {
+    if (order == null) return null;
+    if (order.hubLocation != null) return order.hubLocation;
+    final code = order.hubCode;
+    if (code != null && _hubsByCode.containsKey(code)) {
+      final h = _hubsByCode[code]!;
+      return h.location ??
+          EgyptGeo.lookup(governorate: h.governorate, city: h.city);
+    }
+    return EgyptGeo.lookup(governorate: order.governorate, city: order.hubCity);
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _tracking.addListener(_onTracking);
     _tracking.initLocation();
-    _loadDeliveries();
-    // Keeps the "updated 12s ago" label fresh while online.
-    _ticker = Timer.periodic(const Duration(seconds: 5), (_) {
+    _loadAll();
+    _ticker = Timer.periodic(const Duration(seconds: 4), (_) {
       if (mounted && _tracking.isOnline) setState(() {});
+    });
+    _refreshTimer = Timer.periodic(const Duration(seconds: 18), (_) {
+      if (mounted && !_acting && !_loading) _loadDeliveries(silent: true);
     });
   }
 
   @override
   void dispose() {
     _ticker?.cancel();
+    _refreshTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _tracking
       ..removeListener(_onTracking)
@@ -110,7 +132,6 @@ class _DriverMapPageState extends State<DriverMapPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Coming back from the system settings screen: re-check without prompting.
     if (state == AppLifecycleState.resumed &&
         _tracking.access != LocationAccess.granted) {
       _tracking.initLocation(request: false);
@@ -121,9 +142,12 @@ class _DriverMapPageState extends State<DriverMapPage>
     if (!mounted) return;
     final here = _tracking.position;
 
-    if (here != null && _mapReady && !_centeredOnDriver) {
+    if (here != null &&
+        _mapReady &&
+        !_centeredOnDriver &&
+        _isNearEgypt(here)) {
       _centeredOnDriver = true;
-      _map.move(here, 15);
+      _map.move(here, 14);
     }
 
     if (_tracking.lastSyncFailed && !_syncWarned) {
@@ -144,9 +168,13 @@ class _DriverMapPageState extends State<DriverMapPage>
     _refreshRoute();
   }
 
-  /// Marks the selected delivery as arrived once the courier is within ~120 m
-  /// of an *exact* drop-off point. Approximate (city-centre) destinations can't
-  /// be used for this, so there the courier taps "I've arrived".
+  bool _isNearEgypt(LatLng pt) {
+    return pt.latitude >= 21.5 &&
+        pt.latitude <= 32.5 &&
+        pt.longitude >= 24.5 &&
+        pt.longitude <= 37.5;
+  }
+
   void _detectArrival() {
     final order = _selected;
     final here = _tracking.position;
@@ -159,18 +187,40 @@ class _DriverMapPageState extends State<DriverMapPage>
     }
   }
 
-  Future<void> _loadDeliveries() async {
-    setState(() {
-      _loading = true;
-      _failure = null;
+  Future<void> _loadAll() async {
+    await Future.wait([_loadHubs(), _loadDeliveries()]);
+  }
+
+  Future<void> _loadHubs() async {
+    final res = await getIt<CollectorRepo>().getHubs();
+    if (!mounted) return;
+    res.fold((_) {}, (hubs) {
+      _hubsByCode.clear();
+      for (final h in hubs) {
+        if (h.code.isNotEmpty) _hubsByCode[h.code] = h;
+      }
+      if (mounted) setState(() {});
     });
+  }
+
+  Future<void> _loadDeliveries({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _failure = null;
+      });
+    }
     final res = await getIt<DriverRepo>().getDeliveries();
     if (!mounted) return;
     res.fold(
-      (f) => setState(() {
-        _loading = false;
-        _failure = f;
-      }),
+      (f) {
+        if (!silent) {
+          setState(() {
+            _loading = false;
+            _failure = f;
+          });
+        }
+      },
       (list) {
         final active = list
             .where((o) => o.status != 'delivered' && o.status != 'returned')
@@ -193,18 +243,18 @@ class _DriverMapPageState extends State<DriverMapPage>
               !active.any((o) => o.lookupId == _selectedId)) {
             _selectedId = active.isEmpty ? null : active.first.lookupId;
           }
-          _route = null;
-          _routeFor = null;
+          if (!silent) {
+            _route = null;
+            _routeFor = null;
+          }
           _arrived.removeWhere((id) => !active.any((o) => o.lookupId == id));
         });
-        _refreshRoute(fit: true);
+        _refreshRoute(fit: !silent);
         _geocodeAll(active, ++_loadGen);
       },
     );
   }
 
-  /// Replaces the instant city-centre placeholder of each drop-off with a
-  /// geocoded address (selected delivery first), then re-routes if needed.
   Future<void> _geocodeAll(List<OrderModel> orders, int gen) async {
     final ordered = [...orders]
       ..sort((a, b) {
@@ -234,10 +284,26 @@ class _DriverMapPageState extends State<DriverMapPage>
   }
 
   Future<void> _refreshRoute({bool fit = false}) async {
-    final from = _tracking.position;
     final selected = _selected;
     final to = _selectedDestination;
-    if (from == null || selected == null || to == null || _routing) return;
+    if (selected == null || to == null || _routing) return;
+
+    final rawPos = _tracking.position;
+    final hubPt = _hubPointFor(selected);
+    final tooFar =
+        rawPos != null &&
+        const Distance().as(LengthUnit.Meter, rawPos, to) > _maxRouteMeters;
+    final from = (!tooFar && rawPos != null) ? rawPos : hubPt;
+
+    if (from == null) {
+      if (mounted) {
+        setState(() {
+          _tooFar = tooFar;
+          _route = null;
+        });
+      }
+      return;
+    }
 
     final sameTarget = _routeFor == selected.lookupId;
     final prev = _routeFrom;
@@ -246,24 +312,12 @@ class _DriverMapPageState extends State<DriverMapPage>
         : const Distance().as(LengthUnit.Meter, prev, from);
     if (sameTarget && _route != null && moved < _rerouteMeters && !fit) return;
 
-    // A GPS fix hundreds of km away (e.g. an emulator parked in California)
-    // can't produce a meaningful delivery route.
-    if (const Distance().as(LengthUnit.Meter, from, to) > _maxRouteMeters) {
-      setState(() {
-        _tooFar = true;
-        _route = null;
-        _routeFrom = from;
-        _routeFor = selected.lookupId;
-      });
-      return;
-    }
-
     _routing = true;
     final route = await _routes.route(from, to);
     _routing = false;
     if (!mounted) return;
     setState(() {
-      _tooFar = false;
+      _tooFar = tooFar;
       _route = route;
       _routeFrom = from;
       _routeFor = selected.lookupId;
@@ -273,9 +327,11 @@ class _DriverMapPageState extends State<DriverMapPage>
 
   void _fitRoute() {
     if (!_mapReady) return;
+    final hubPt = _hubPointFor(_selected);
     final points = <LatLng>[
       ...?_route?.points,
-      ?_tracking.position,
+      if (!_tooFar && _tracking.position != null) _tracking.position!,
+      ?hubPt,
       ?_selectedDestination,
     ];
     if (points.length < 2) {
@@ -286,7 +342,7 @@ class _DriverMapPageState extends State<DriverMapPage>
     _map.fitCamera(
       CameraFit.bounds(
         bounds: LatLngBounds.fromPoints(points),
-        padding: EdgeInsets.fromLTRB(48.w, 120.h, 48.w, 300.h),
+        padding: EdgeInsets.fromLTRB(48.w, 120.h, 48.w, 330.h),
         maxZoom: 16,
       ),
     );
@@ -294,26 +350,24 @@ class _DriverMapPageState extends State<DriverMapPage>
 
   void _select(OrderModel order) {
     if (order.lookupId == _selectedId) return;
+    _tracking.stopSimulation();
     setState(() {
       _selectedId = order.lookupId;
       _route = null;
       _routeFor = null;
       _tooFar = false;
     });
-    final to = _destinations[order.lookupId];
-    if (_tracking.position == null && to != null && _mapReady) {
-      _map.move(to, 14);
-    }
     _refreshRoute(fit: true);
   }
 
   void _recenter() {
     final here = _tracking.position;
-    if (here == null) {
-      _tracking.initLocation();
+    if (here != null && !_tooFar) {
+      _map.move(here, 16);
       return;
     }
-    _map.move(here, 16);
+    _fitRoute();
+    if (here == null) _tracking.initLocation();
   }
 
   Future<void> _toggleOnline(bool online) async {
@@ -322,6 +376,26 @@ class _DriverMapPageState extends State<DriverMapPage>
     } else {
       await _tracking.goOffline();
     }
+  }
+
+  Future<void> _toggleSimulation() async {
+    if (_tracking.isSimulating) {
+      _tracking.stopSimulation();
+      return;
+    }
+    final selected = _selected;
+    final to = _selectedDestination;
+    if (selected == null || to == null) return;
+
+    final start =
+        (!_tooFar && _tracking.position != null)
+            ? _tracking.position!
+            : (_hubPointFor(selected) ?? EgyptGeo.defaultCenter);
+
+    final route = await _routes.route(start, to);
+    if (!mounted) return;
+    await _tracking.startSimulation(route.points);
+    _fitRoute();
   }
 
   Future<void> _runAction(Future<bool> Function() action) async {
@@ -333,13 +407,22 @@ class _DriverMapPageState extends State<DriverMapPage>
     if (ok) _loadDeliveries();
   }
 
+  void _copyPhone(String phone) {
+    if (phone.trim().isEmpty) return;
+    Clipboard.setData(ClipboardData(text: phone.trim()));
+    final strings = AppStrings.of(context);
+    AppSnackBar.success(context, strings.phoneCopied, phone.trim());
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = context.colors;
     final strings = AppStrings.of(context);
     final here = _tracking.position;
     final initialCenter =
-        here ?? _selectedDestination ?? EgyptGeo.defaultCenter;
+        (here != null && _isNearEgypt(here))
+            ? here
+            : (_selectedDestination ?? EgyptGeo.defaultCenter);
 
     return Stack(
       fit: StackFit.expand,
@@ -347,21 +430,15 @@ class _DriverMapPageState extends State<DriverMapPage>
         AuraMap(
           controller: _map,
           initialCenter: initialCenter,
-          initialZoom: here == null ? 11 : 15,
+          initialZoom: 12,
           onMapReady: () {
             _mapReady = true;
-            final p = _tracking.position;
-            if (p != null && !_centeredOnDriver) {
-              _centeredOnDriver = true;
-              _map.move(p, 15);
-            }
+            _fitRoute();
           },
           layers: [
-            // Where the courier has already been (grey-blue), then the route
-            // still to go (accent colour), like delivery-tracking apps.
             AuraTrailLayer(points: _tracking.trail),
             AuraRouteLayer(
-              color: palette.accent,
+              color: AppColors.orange,
               points: _route?.points ?? const [],
               approximate: _route?.isApproximate ?? false,
             ),
@@ -380,15 +457,28 @@ class _DriverMapPageState extends State<DriverMapPage>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 10.h,
                 children: [
-                  MapStatusPill(
-                    label: _tracking.isOnline
-                        ? strings.youAreOnline
-                        : strings.youAreOffline,
-                    active: _tracking.isOnline,
-                    trailing: Switch(
-                      value: _tracking.isOnline,
-                      onChanged: _tracking.busy ? null : _toggleOnline,
-                    ),
+                  Row(
+                    children: [
+                      MapStatusPill(
+                        label: _tracking.isSimulating
+                            ? strings.simulatingDrive
+                            : (_tracking.isOnline
+                                ? strings.youAreOnline
+                                : strings.youAreOffline),
+                        active: _tracking.isOnline,
+                        trailing: Switch(
+                          value: _tracking.isOnline,
+                          onChanged: _tracking.busy ? null : _toggleOnline,
+                        ),
+                      ),
+                      const Spacer(),
+                      MapRoundButton(
+                        icon: Icons.refresh_rounded,
+                        tooltip: strings.retry,
+                        loading: _loading,
+                        onTap: _loadAll,
+                      ),
+                    ],
                   ),
                   if (_tracking.accessChecked &&
                       _tracking.access != LocationAccess.granted)
@@ -396,7 +486,7 @@ class _DriverMapPageState extends State<DriverMapPage>
                       access: _tracking.access,
                       onRetry: _tracking.initLocation,
                       onOpenSettings: () {
-                        final service = const LocationService();
+                        const service = LocationService();
                         _tracking.access == LocationAccess.serviceDisabled
                             ? service.openLocationSettings()
                             : service.openAppSettings();
@@ -417,10 +507,20 @@ class _DriverMapPageState extends State<DriverMapPage>
             children: [
               Padding(
                 padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
-                child: MapRoundButton(
-                  icon: SolarIconsOutline.mapPoint,
-                  tooltip: strings.recenter,
-                  onTap: _recenter,
+                child: Column(
+                  spacing: 10.h,
+                  children: [
+                    MapRoundButton(
+                      icon: Icons.zoom_out_map_rounded,
+                      tooltip: strings.liveTracking,
+                      onTap: _fitRoute,
+                    ),
+                    MapRoundButton(
+                      icon: SolarIconsOutline.mapPoint,
+                      tooltip: strings.recenter,
+                      onTap: _recenter,
+                    ),
+                  ],
                 ),
               ),
               MapBottomPanel(child: _panel(context, palette, strings)),
@@ -434,6 +534,18 @@ class _DriverMapPageState extends State<DriverMapPage>
   List<Marker> _markers(AppPalette palette) {
     final markers = <Marker>[];
     final selected = _selected;
+    final hubPt = _hubPointFor(selected);
+    if (hubPt != null) {
+      markers.add(
+        Marker(
+          point: hubPt,
+          width: 44,
+          height: 44,
+          child: HubPin(color: palette.brand),
+        ),
+      );
+    }
+
     for (final order in _deliveries) {
       final point = _destinations[order.lookupId];
       if (point == null) continue;
@@ -450,14 +562,15 @@ class _DriverMapPageState extends State<DriverMapPage>
             child: DestinationPin(
               label: order.orderNumber,
               selected: isSelected,
-              color: isSelected ? palette.brand : palette.textSecondary,
+              color: isSelected ? AppColors.orange : palette.textSecondary,
             ),
           ),
         ),
       );
     }
+
     final here = _tracking.position;
-    if (here != null) {
+    if (here != null && (!_tooFar || _tracking.isSimulating)) {
       markers.add(
         Marker(
           point: here,
@@ -465,7 +578,7 @@ class _DriverMapPageState extends State<DriverMapPage>
           height: 120,
           child: LiveLocationMarker(
             headingDegrees: _tracking.heading,
-            color: palette.accent,
+            color: AppColors.orange,
             etaLabel: _route == null
                 ? null
                 : AppStrings.of(context).etaMinutes(_route!.etaMinutes),
@@ -495,7 +608,7 @@ class _DriverMapPageState extends State<DriverMapPage>
           ),
           AppButton(
             label: strings.retry,
-            onPressed: _loadDeliveries,
+            onPressed: _loadAll,
             height: 46.h,
             radius: 14.r,
           ),
@@ -522,7 +635,7 @@ class _DriverMapPageState extends State<DriverMapPage>
               ),
             ),
             IconButton(
-              onPressed: _loadDeliveries,
+              onPressed: _loadAll,
               icon: Icon(SolarIconsOutline.mapPoint, color: palette.brand),
             ),
           ],
@@ -551,8 +664,9 @@ class _DriverMapPageState extends State<DriverMapPage>
           : Colors.white;
       actionTap = () => _runAction(() async {
         final ok = await DeliveryActions.startDelivery(context, order);
-        // Starting a delivery implies the courier must be visible: go online.
-        if (ok && !_tracking.isOnline) _tracking.goOnline();
+        if (ok && !_tracking.isOnline) {
+          await _tracking.goOnline();
+        }
         return ok;
       });
     } else if (stage == DeliveryStage.onTheWay) {
@@ -580,33 +694,30 @@ class _DriverMapPageState extends State<DriverMapPage>
             Expanded(
               child: Text(
                 route == null
-                    ? '--'
+                    ? order.orderNumber
                     : '${strings.etaMinutes(route.etaMinutes)} • '
                           '${strings.distanceKm(route.distanceKm)}',
-                style: AppTextStyles.authTitle(context)
-                    .copyWith(fontSize: 24.sp),
+                style: AppTextStyles.authTitle(
+                  context,
+                ).copyWith(fontSize: 22.sp),
               ),
             ),
             Container(
               padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
               decoration: BoxDecoration(
-                color: palette.brand.withValues(alpha: 0.12),
+                color: AppColors.orange.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(10.r),
               ),
               child: Text(
                 OrderModel.localizedStatus(order.status, strings.isArabic),
-                style: AppTextStyles.caption(
-                  context,
-                ).copyWith(color: palette.brand, fontWeight: FontWeight.w700),
+                style: AppTextStyles.caption(context).copyWith(
+                  color: AppColors.orange,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
         ),
-        if (_tooFar)
-          Text(
-            strings.farFromDestination,
-            style: AppTextStyles.caption(context),
-          ),
         if (route?.isApproximate ?? false)
           Text(strings.routeUnavailable, style: AppTextStyles.caption(context)),
         _trackingRow(context, palette, strings),
@@ -621,8 +732,9 @@ class _DriverMapPageState extends State<DriverMapPage>
             ),
             child: Text(
               strings.arrivedHint,
-              style: AppTextStyles.caption(context)
-                  .copyWith(color: palette.text, fontWeight: FontWeight.w600),
+              style: AppTextStyles.caption(
+                context,
+              ).copyWith(color: palette.text, fontWeight: FontWeight.w600),
             ),
           ),
         if (_deliveries.length > 1)
@@ -668,12 +780,12 @@ class _DriverMapPageState extends State<DriverMapPage>
               width: 38.r,
               height: 38.r,
               decoration: BoxDecoration(
-                color: palette.brand.withValues(alpha: 0.12),
+                color: AppColors.orange.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(12.r),
               ),
               child: Icon(
                 SolarIconsBold.mapPointWave,
-                color: palette.brand,
+                color: AppColors.orange,
                 size: 20.r,
               ),
             ),
@@ -683,7 +795,7 @@ class _DriverMapPageState extends State<DriverMapPage>
                 spacing: 2.h,
                 children: [
                   Text(
-                    '${order.customerName} • ${order.customerPhone}',
+                    '${order.customerName} • ${strings.ltrPhone(order.customerPhone)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.fieldLabel(context),
@@ -697,12 +809,23 @@ class _DriverMapPageState extends State<DriverMapPage>
                   if (approximate)
                     Text(
                       strings.approxLocation,
-                      style: AppTextStyles.caption(context)
-                          .copyWith(color: palette.textSecondary),
+                      style: AppTextStyles.caption(
+                        context,
+                      ).copyWith(color: palette.textSecondary),
                     ),
                 ],
               ),
             ),
+            if (order.customerPhone.isNotEmpty)
+              IconButton(
+                onPressed: () => _copyPhone(order.customerPhone),
+                tooltip: strings.copyPhone,
+                style: IconButton.styleFrom(
+                  backgroundColor: palette.brand,
+                  foregroundColor: palette.onBrand,
+                ),
+                icon: Icon(SolarIconsBold.phone, size: 18.r),
+              ),
           ],
         ),
         AppButton(
@@ -718,8 +841,6 @@ class _DriverMapPageState extends State<DriverMapPage>
     );
   }
 
-  /// "Live tracking on • updated 4s ago" / "Tracking paused" with a quick
-  /// action to go online.
   Widget _trackingRow(
     BuildContext context,
     AppPalette palette,
@@ -728,7 +849,9 @@ class _DriverMapPageState extends State<DriverMapPage>
     final online = _tracking.isOnline;
     final last = _tracking.lastSyncAt;
     final String text;
-    if (!online) {
+    if (_tracking.isSimulating) {
+      text = strings.simulatingDrive;
+    } else if (!online) {
       text = strings.trackingPaused;
     } else if (_tracking.lastSyncFailed) {
       text = strings.locationSyncFailed;
@@ -761,8 +884,33 @@ class _DriverMapPageState extends State<DriverMapPage>
               text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.caption(context)
-                  .copyWith(color: palette.text, fontWeight: FontWeight.w600),
+              style: AppTextStyles.caption(
+                context,
+              ).copyWith(color: palette.text, fontWeight: FontWeight.w600),
+            ),
+          ),
+          GestureDetector(
+            onTap: _toggleSimulation,
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+              decoration: BoxDecoration(
+                color: _tracking.isSimulating
+                    ? palette.error.withValues(alpha: 0.14)
+                    : AppColors.orange.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+              child: Text(
+                _tracking.isSimulating
+                    ? strings.stopSimulation
+                    : strings.simulateDrive,
+                style: AppTextStyles.caption(context).copyWith(
+                  fontSize: 11.sp,
+                  fontWeight: FontWeight.w800,
+                  color: _tracking.isSimulating
+                      ? palette.error
+                      : AppColors.orange,
+                ),
+              ),
             ),
           ),
           if (!online)

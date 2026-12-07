@@ -88,7 +88,7 @@ class _LiveLocationMarkerState extends State<LiveLocationMarker>
             ),
             child: hasHeading
                 ? Transform.rotate(
-                    angle: heading! * math.pi / 180,
+                    angle: heading * math.pi / 180,
                     child: const Icon(
                       Icons.navigation_rounded,
                       size: 12,

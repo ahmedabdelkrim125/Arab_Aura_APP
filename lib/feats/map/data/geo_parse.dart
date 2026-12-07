@@ -29,8 +29,17 @@ class GeoParse {
   }
 
   static LatLng? _fromFlat(Map<String, dynamic> m) {
-    final lat = _num(m['lat'] ?? m['latitude']);
-    final lng = _num(m['lng'] ?? m['lon'] ?? m['long'] ?? m['longitude']);
+    final lat = _num(
+      m['lat'] ?? m['latitude'] ?? m['currentLat'] ?? m['deliveryLat'],
+    );
+    final lng = _num(
+      m['lng'] ??
+          m['lon'] ??
+          m['long'] ??
+          m['longitude'] ??
+          m['currentLng'] ??
+          m['deliveryLng'],
+    );
     if (lat != null && lng != null) return _valid(lat, lng);
 
     final coords = m['coordinates'];

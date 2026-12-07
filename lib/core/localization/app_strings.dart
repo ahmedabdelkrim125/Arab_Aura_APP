@@ -607,12 +607,69 @@ class AppStrings {
   String get locationSyncFailed =>
       _t('تعذّر تحديث موقعك على الخادم', 'Could not sync your location');
   String get nearestHub => _t('أقرب مركز', 'Nearest hub');
-  String get backToHub => _t('العودة للمركز', 'Back to hub');
+  String get backToHub =>
+      _t('رجوع لقائمة المركز', 'Back to hub overview');
   String get viewHubPackages => _t('عرض طرود المركز', 'View hub packages');
   String get packagesInHub => _t('الطرود بالمركز', 'Packages in hub');
   String get inTransit => _t('في الطريق', 'In transit');
-  String driverLabel(String name) =>
-      isArabic ? 'الكابتن $name' : 'Driver $name';
+  String driverLabel(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return isArabic ? 'كابتن التوصيل' : 'Driver';
+    if (isArabic) {
+      if (trimmed.startsWith('الكابتن') || trimmed.startsWith('كابتن')) {
+        return trimmed;
+      }
+      return 'الكابتن $trimmed';
+    }
+    if (trimmed.toLowerCase().startsWith('driver ')) return trimmed;
+    return 'Driver $trimmed';
+  }
+
+  /// Wraps phone numbers with Unicode Left-to-Right Isolate so leading `+`
+  /// stays on the left inside Arabic RTL strings.
+  String ltrPhone(String phone) {
+    final trimmed = phone.trim();
+    if (trimmed.isEmpty) return '';
+    return '\u2066$trimmed\u2069';
+  }
+
+  // Collector workflow & stage hints
+  String get collectorGuide => _t(
+    'مسار العمل: ١) جمّع طلبات التجار في طرد  ←  ٢) عيّن كابتن للطرد  ←  ٣) يضغط الكابتن «بدء التوصيل» فتظهر رحلته لايف على الخريطة.',
+    'Workflow: 1) Consolidate merchant orders into a batch  →  2) Assign a driver  →  3) Driver taps "Out for Delivery" to start live tracking.',
+  );
+  String get consolidateThisOrder =>
+      _t('تجميع في طرد بالمركز', 'Consolidate into batch');
+  String get changeDriver => _t('تغيير الكابتن', 'Change driver');
+  String get collectorNextConsolidate => _t(
+    'الخطوة التالية: الطلب جاهز عند التاجر — اضغط لتجميعه في طرد بالمركز.',
+    'Next step: Merchant packed this order — consolidate it into a hub batch.',
+  );
+  String get collectorNextAssign => _t(
+    'الخطوة التالية: الطرد داخل المركز بدون سائق — عيّن كابتن التوصيل الآن.',
+    'Next step: Batch is at the hub without a driver — assign a courier now.',
+  );
+  String get collectorNextDriverStart => _t(
+    'دورك اكتمل لهذه الشحنة ✓ — بانتظار قيام الكابتن بفتح تطبيق المندوب والضغط على «بدء التوصيل» ليبدأ التتبع المباشر.',
+    'Hub prep complete ✓ — Waiting for the driver to open the Courier app and tap "Out for Delivery" to begin live tracking.',
+  );
+  String get collectorNextInTransit => _t(
+    'الكابتن في الطريق للعميل — يظهر موقعه المباشر الآن حتى تأكيد الـ OTP.',
+    'Driver is on the way to the customer — live position updates until OTP delivery confirmation.',
+  );
+  String get collectorNextDelivered => _t(
+    'تم تسليم الشحنة وتأكيد الـ OTP بنجاح ✓.',
+    'Delivered & OTP verified ✓.',
+  );
+  String get filterNeedsConsolidation =>
+      _t('تحتاج تجميع', 'Needs batch');
+  String get filterNeedsDriver => _t('بدون كابتن', 'Needs driver');
+  String get filterReadyForDriver =>
+      _t('بانتظار الكابتن', 'Ready for pickup');
+  String get handledLabel => _t('إجمالي الطلبات', 'Handled');
+  String get pendingLabel => _t('قيد التجميع', 'Pending');
+  String get inHubLabel => _t('بالمركز', 'In Hub');
+  String get dispatchedLabel => _t('في الطريق', 'Dispatched');
   String activeDeliveriesCount(int n) =>
       isArabic ? '$n توصيلات نشطة' : '$n active deliveries';
   String get driverLocationPending => _t(
@@ -633,6 +690,86 @@ class AppStrings {
   String get approve => _t('اعتماد', 'Approve');
   String get suspend => _t('إيقاف', 'Suspend');
   String get activate => _t('تفعيل', 'Activate');
+
+  // Shipping & Uber-style Live Tracking
+  String get myShippingTitle => _t('طلباتي وشحناتي', 'My Shipping');
+  String get searchParcelHint =>
+      _t('ابحث برقم الطلب أو المنتج...', 'Search your parcel...');
+  String get filterAll => _t('الكل', 'All');
+  String get filterTransit => _t('في الطريق', 'Transit');
+  String get filterOnProcess => _t('قيد التجهيز', 'On Process');
+  String get filterDelivered => _t('تم التسليم', 'Delivered');
+  String get searchingParcel =>
+      _t('جاري البحث عن شحنتك...', 'Searching your parcel...');
+  String get trackPackageTitle => _t('تتبع الشحنة', 'Track Package');
+  String get fromLabel => _t('من', 'From');
+  String get toLabel => _t('إلى', 'To');
+  String get orderCostLabel => _t('التكلفة', 'Order Cost');
+  String get customerLabel => _t('العميل', 'Customer');
+  String get bookingLabel => _t('رقم الشحنة', 'Booking');
+  String get deliveryAgentLabel => _t('مندوب التوصيل', 'Delivery');
+  String arrivingInMinutes(int mins) =>
+      isArabic ? 'يصل خلال $mins د' : 'arriving in $mins min';
+  String awayMinutes(int mins) =>
+      isArabic ? 'على بُعد $mins د' : '$mins min Away';
+  String kmLeftLabel(double km) {
+    final v = km >= 10 ? km.toStringAsFixed(0) : km.toStringAsFixed(1);
+    return isArabic ? 'متبقي $v كم' : '$v km left';
+  }
+
+  String get waitingDriverAssign =>
+      _t('بانتظار تعيين المندوب', 'Assigning a courier');
+  String get driverHeadingFromHub =>
+      _t('الشحنة في مركز التجميع وجاهزة للتحرك', 'Ready at the micro-hub');
+  String get deliveredSuccessBanner =>
+      _t('تم تسليم الشحنة بنجاح ✓', 'Package delivered successfully ✓');
+  String get phoneCopied =>
+      _t('تم نسخ رقم الهاتف', 'Phone number copied');
+  String get copyPhone => _t('نسخ رقم الهاتف', 'Copy phone number');
+  String get simulateDrive => _t('محاكاة القيادة', 'Simulate drive');
+  String get stopSimulation => _t('إيقاف المحاكاة', 'Stop simulation');
+  String get simulatingDrive =>
+      _t('محاكاة مباشرة على الخريطة', 'Live route simulation');
+  String get pinCurrentLocation =>
+      _t('تحديد موقعي الحالي بالـ GPS', 'Pin my current GPS location');
+  String get locationPinned =>
+      _t('تم تثبيت الموقع على الخريطة ✓', 'GPS coordinates pinned ✓');
+  String get openTrackMap => _t('تتبع على الخريطة', 'Live Track');
+
+  // Delivery Completed Celebration
+  String get orderDeliveredTitle =>
+      _t('تم تسليم الطلب بنجاح!', 'Order Delivered!');
+  String get deliveryCompletedDriverTitle =>
+      _t('تم تأكيد التسليم بنجاح!', 'Delivery Confirmed!');
+  String get orderDeliveredCustomerSubtitle => _t(
+    'وصلت شحنتك بالسلامة وتم تأكيد الاستلام بنجاح. نتمنى لك تجربة رائعة مع عرب أورا.',
+    'Your parcel arrived safely and delivery is confirmed. Enjoy shopping with Arab Aura!',
+  );
+  String get orderDeliveredDriverSubtitle => _t(
+    'تم التحقق من كود التسليم (OTP) وتسجيل الشحنة كمُسلّمة وتحويل المستحقات للمحفظة.',
+    'Doorstep OTP verified! Order marked as delivered and payouts settled to wallets.',
+  );
+  String get otpVerifiedBadge => _t('تم توثيق الـ OTP ✓', 'OTP Verified ✓');
+  String get backToOrders => _t('العودة للطلبات', 'Back to Orders');
+  String get backToDeliveries => _t('العودة للتوصيلات', 'Back to Deliveries');
+  String get viewTrackingDetails =>
+      _t('عرض تفاصيل الشحنة', 'View Order Details');
+  String get tapToCelebrateDelivery =>
+      _t('اضغط لعرض شاشة التهنئة', 'Tap to celebrate');
+
+  // Seller Orders Details
+  String get pendingReviewFilter =>
+      _t('بانتظار المراجعة', 'Pending Review');
+  String get readyForHubFilter => _t('جاهز للهب', 'Ready for Hub');
+  String get inHubFilter => _t('داخل المركز', 'In Hub');
+  String get viewOrderDetails => _t('التفاصيل الكاملة', 'Full details');
+  String get shippingFeeLabel => _t('رسوم الشحن', 'Shipping Fee');
+  String get itemsSubtotalLabel => _t('قيمة المنتجات', 'Items Total');
+  String get paymentStatusLabel => _t('حالة الدفع', 'Payment Status');
+  String get assignedHubLabel => _t('مركز التجميع', 'Assigned Hub');
+  String get totalOrdersLabel => _t('إجمالي الطلبات', 'Total Orders');
+  String get needsConfirmationLabel =>
+      _t('تحتاج تأكيد', 'Needs Confirmation');
 }
 
 class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {

@@ -5,6 +5,8 @@ class ShippingAddress {
     required this.governorate,
     required this.city,
     required this.address,
+    this.lat,
+    this.lng,
   });
 
   factory ShippingAddress.fromJson(Map<String, dynamic> json) {
@@ -15,6 +17,8 @@ class ShippingAddress {
       governorate: text('governorate'),
       city: text('city'),
       address: text('address'),
+      lat: (json['lat'] as num?)?.toDouble(),
+      lng: (json['lng'] as num?)?.toDouble(),
     );
   }
 
@@ -23,6 +27,8 @@ class ShippingAddress {
   final String governorate;
   final String city;
   final String address;
+  final double? lat;
+  final double? lng;
 
   Map<String, dynamic> toJson() => {
     'fullName': fullName,
@@ -30,5 +36,6 @@ class ShippingAddress {
     'governorate': governorate,
     'city': city,
     'address': address,
+    if (lat != null && lng != null) ...{'lat': lat, 'lng': lng},
   };
 }

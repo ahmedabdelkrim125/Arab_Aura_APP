@@ -8,6 +8,7 @@ import 'package:arab_ora_app/core/widgets/app_text_field.dart';
 
 import '../../orders/data/models/order_model.dart';
 import '../../orders/data/repo/orders_repo.dart';
+import '../../orders/pages/order_delivered_success_page.dart';
 
 /// Order actions a driver can take, shared by the deliveries list and the
 /// live map so both behave identically.
@@ -68,8 +69,13 @@ class DeliveryActions {
         );
         return false;
       },
-      (msg) {
+      (msg) async {
         AppSnackBar.success(context, order.orderNumber, msg);
+        await OrderDeliveredSuccessPage.show(
+          context,
+          order: order,
+          isDriverView: true,
+        );
         return true;
       },
     );

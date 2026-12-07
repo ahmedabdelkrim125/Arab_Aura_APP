@@ -12,6 +12,9 @@ class UserModel {
     this.brandName = '',
     this.status = 'active',
     this.socialLinks = const <String, String>{},
+    this.currentLat,
+    this.currentLng,
+    this.isOnline = false,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -36,6 +39,9 @@ class UserModel {
       brandName: (json['brandName'] as String?) ?? '',
       status: (json['status'] as String?) ?? 'active',
       socialLinks: links,
+      currentLat: (json['currentLat'] as num?)?.toDouble(),
+      currentLng: (json['currentLng'] as num?)?.toDouble(),
+      isOnline: json['isOnline'] == true,
     );
   }
 
@@ -51,6 +57,9 @@ class UserModel {
   final String brandName;
   final String status;
   final Map<String, String> socialLinks;
+  final double? currentLat;
+  final double? currentLng;
+  final bool isOnline;
 
   String get firstName {
     final parts = name.trim().split(RegExp(r'\s+'));
@@ -71,6 +80,9 @@ class UserModel {
       if (brandName.isNotEmpty) 'brandName': brandName,
       'status': status,
       if (socialLinks.isNotEmpty) 'socialLinks': socialLinks,
+      if (currentLat != null) 'currentLat': currentLat,
+      if (currentLng != null) 'currentLng': currentLng,
+      'isOnline': isOnline,
     };
   }
 }

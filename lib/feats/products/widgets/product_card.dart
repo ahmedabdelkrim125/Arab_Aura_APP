@@ -4,6 +4,7 @@ import 'package:arab_ora_app/core/const/app_text_styles.dart';
 import 'package:arab_ora_app/core/localization/app_strings.dart';
 import 'package:arab_ora_app/core/theme/app_palette.dart';
 import 'package:arab_ora_app/core/utils/responsive_extension.dart';
+import '../../cart/widgets/add_to_cart_sheet.dart';
 import '../../home/shell/home_colors.dart';
 import '../data/models/product_model.dart';
 import 'product_image.dart';
@@ -11,8 +12,14 @@ import 'product_image.dart';
 class ProductCard extends StatelessWidget {
   final ProductModel product;
   final VoidCallback? onTap;
+  final VoidCallback? onAddToCart;
 
-  const ProductCard({super.key, required this.product, this.onTap});
+  const ProductCard({
+    super.key,
+    required this.product,
+    this.onTap,
+    this.onAddToCart,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -98,52 +105,93 @@ class ProductCard extends StatelessWidget {
                     ),
                   ),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     spacing: 8.w,
                     children: [
-                      Flexible(
-                        child: Text(
-                          strings.priceLabel(product.price),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.cardTitle(context).copyWith(
-                            fontSize: 15.sp,
-                            fontWeight: FontWeight.w800,
-                            color: palette.brand,
-                          ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 4.h,
+                          children: [
+                            Row(
+                              spacing: 6.w,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    strings.priceLabel(product.price),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.cardTitle(context)
+                                        .copyWith(
+                                          fontSize: 15.sp,
+                                          fontWeight: FontWeight.w800,
+                                          color: palette.brand,
+                                        ),
+                                  ),
+                                ),
+                                if (product.hasDiscount)
+                                  Flexible(
+                                    child: Text(
+                                      strings.priceLabel(product.oldPrice!),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyles.caption(context)
+                                          .copyWith(
+                                            fontSize: 11.sp,
+                                            color: palette.textSecondary,
+                                            decoration:
+                                                TextDecoration.lineThrough,
+                                          ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            if (product.rating != null)
+                              Row(
+                                spacing: 4.w,
+                                children: [
+                                  Icon(
+                                    SolarIconsBold.star,
+                                    size: 14.r,
+                                    color: const Color(0xFFF5A623),
+                                  ),
+                                  Text(
+                                    product.rating!.toStringAsFixed(1),
+                                    style: AppTextStyles.caption(
+                                      context,
+                                    ).copyWith(fontSize: 12.sp),
+                                  ),
+                                ],
+                              ),
+                          ],
                         ),
                       ),
-                      if (product.hasDiscount)
-                        Flexible(
-                          child: Text(
-                            strings.priceLabel(product.oldPrice!),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.caption(context).copyWith(
-                              fontSize: 12.sp,
-                              color: palette.textSecondary,
-                              decoration: TextDecoration.lineThrough,
+                      if (product.inStock)
+                        Material(
+                          color: palette.brand,
+                          borderRadius: BorderRadius.circular(12.r),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12.r),
+                            onTap:
+                                onAddToCart ??
+                                () => AddToCartSheet.show(context, product),
+                            child: Tooltip(
+                              message: strings.addToCart,
+                              child: SizedBox(
+                                width: 34.r,
+                                height: 34.r,
+                                child: Icon(
+                                  SolarIconsBold.cartPlus,
+                                  size: 18.r,
+                                  color: palette.onBrand,
+                                ),
+                              ),
                             ),
                           ),
                         ),
                     ],
                   ),
-                  if (product.rating != null)
-                    Row(
-                      spacing: 4.w,
-                      children: [
-                        Icon(
-                          SolarIconsBold.star,
-                          size: 14.r,
-                          color: const Color(0xFFF5A623),
-                        ),
-                        Text(
-                          product.rating!.toStringAsFixed(1),
-                          style: AppTextStyles.caption(
-                            context,
-                          ).copyWith(fontSize: 12.sp),
-                        ),
-                      ],
-                    ),
                 ],
               ),
             ),
