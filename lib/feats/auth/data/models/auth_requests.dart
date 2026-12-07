@@ -31,13 +31,29 @@ class RegisterRequest {
 }
 
 class LoginRequest {
-  const LoginRequest({required this.email, required this.password});
+  const LoginRequest({
+    required this.email,
+    required this.password,
+    this.deviceToken,
+    this.deviceType,
+  });
 
   final String email;
   final String password;
 
+  /// FCM token (optional). The collection sends it on login so the backend can
+  /// register the device in one round-trip.
+  final String? deviceToken;
+  final String? deviceType;
+
   Map<String, dynamic> toJson() {
-    return {'email': email, 'password': password};
+    return {
+      'email': email,
+      'password': password,
+      if (deviceToken != null && deviceToken!.isNotEmpty)
+        'deviceToken': deviceToken,
+      if (deviceType != null) 'deviceType': deviceType,
+    };
   }
 }
 

@@ -1,0 +1,3918 @@
+diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
+index 44d37c3..bf713d7 100644
+--- a/android/app/src/main/AndroidManifest.xml
++++ b/android/app/src/main/AndroidManifest.xml
+@@ -1,5 +1,7 @@
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+     <uses-permission android:name="android.permission.INTERNET"/>
++    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
++    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+     <application
+         android:label="عرب أورا"
+         android:name="${applicationName}"
+diff --git a/ios/Runner/Info.plist b/ios/Runner/Info.plist
+index 2d3168f..c9e59aa 100644
+--- a/ios/Runner/Info.plist
++++ b/ios/Runner/Info.plist
+@@ -66,5 +66,7 @@
+ 		<string>UIInterfaceOrientationLandscapeLeft</string>
+ 		<string>UIInterfaceOrientationLandscapeRight</string>
+ 	</array>
++	<key>NSLocationWhenInUseUsageDescription</key>
++	<string>Arab Aura uses your location to show your position on the map and to track deliveries live.</string>
+ </dict>
+ </plist>
+diff --git a/lib/core/const/app_colors.dart b/lib/core/const/app_colors.dart
+index 463d2c6..12abb8f 100644
+--- a/lib/core/const/app_colors.dart
++++ b/lib/core/const/app_colors.dart
+@@ -18,9 +18,9 @@ class AppColors {
+   static const Color hint = Color(0xFF9AA5B1);
+   static const Color error = Color(0xFFE5484D);
+ 
+-  static const Color merchantAccent = Color(0xFF12A4C9);
+-  static const Color merchantBackground = Color(0xFFEAF9FC);
+-  static const Color merchantBorder = Color(0xFFC9EEF5);
++  static const Color collectorAccent = Color(0xFF0E9F8E);
++  static const Color collectorBackground = Color(0xFFEAF8F5);
++  static const Color collectorBorder = Color(0xFFC7EAE3);
+ 
+   static const Color courierAccent = Color(0xFFF97F3B);
+   static const Color courierBackground = Color(0xFFFFF6EC);
+@@ -47,8 +47,8 @@ class AppColors {
+   static const Color darkError = Color(0xFFFF6B6F);
+   static const Color darkTrackMarker = Color(0xFF3A4A56);
+ 
+-  static const Color darkMerchantBackground = Color(0xFF14282F);
+-  static const Color darkMerchantBorder = Color(0xFF1F4350);
++  static const Color darkCollectorBackground = Color(0xFF12292A);
++  static const Color darkCollectorBorder = Color(0xFF1E4743);
+   static const Color darkCourierBackground = Color(0xFF2B2119);
+   static const Color darkCourierBorder = Color(0xFF4A3622);
+   static const Color darkCustomerBackground = Color(0xFF15222F);
+diff --git a/lib/core/di/injection.dart b/lib/core/di/injection.dart
+index 9ea4179..2168ffe 100644
+--- a/lib/core/di/injection.dart
++++ b/lib/core/di/injection.dart
+@@ -19,6 +19,7 @@ import '../../feats/collector/data/repo/collector_repo_impl.dart';
+ import '../../feats/driver/data/repo/driver_repo.dart';
+ import '../../feats/driver/data/repo/driver_repo_impl.dart';
+ import '../../feats/explore/explore_intent.dart';
++import '../../feats/map/data/route_service.dart';
+ import '../../feats/seller/data/repo/seller_repo.dart';
+ import '../../feats/seller/data/repo/seller_repo_impl.dart';
+ import '../../feats/wallet/data/repo/wallet_repo.dart';
+@@ -65,6 +66,7 @@ Future<void> setupDependencies() async {
+   getIt.registerLazySingleton<AdminRepo>(
+     () => AdminRepoImpl(getIt<Dio>(), getIt<ApiCaller>()),
+   );
++  getIt.registerLazySingleton<RouteService>(RouteService.new);
+   getIt.registerLazySingleton<ExploreIntent>(ExploreIntent.new);
+   getIt.registerLazySingleton<CartCubit>(() => CartCubit(getIt<AuthRepo>()));
+   getIt.registerLazySingleton<AdminRolePlayController>(
+diff --git a/lib/core/localization/app_strings.dart b/lib/core/localization/app_strings.dart
+index bad30ff..86907ac 100644
+--- a/lib/core/localization/app_strings.dart
++++ b/lib/core/localization/app_strings.dart
+@@ -106,21 +106,15 @@ class AppStrings {
+   );
+   String get createAccountButton => _t('إنشاء الحساب', 'Create account');
+ 
+-  String get merchantTitleStart => _t('سجّل', 'Register');
+-  String get merchantTitleEnd => _t('كتاجر', 'as a merchant');
+-  String get merchantSubtitle => _t(
+-    'أدخل بيانات متجرك لنراجعها ونفعّل حسابك بسرعة',
+-    'Enter your store details and we will review and activate your account quickly',
+-  );
+   String get storeName => _t('اسم المتجر / البراند', 'Store / brand name');
+-  String get ownerName => _t('اسم المالك بالكامل', 'Owner full name');
+-  String get commercialRegister =>
+-      _t('رقم السجل التجاري', 'Commercial register number');
+-  String get taxNumber =>
+-      _t('الرقم الضريبي (اختياري)', 'Tax number (optional)');
+-  String get storeAddress => _t('عنوان المتجر', 'Store address');
+-  String get commercialRegisterPhoto =>
+-      _t('صورة السجل التجاري', 'Commercial register photo');
++
++  String get collectorTitleStart => _t('انضم', 'Join');
++  String get collectorTitleEnd => _t('كمشرف مركز تجميع', 'as a hub collector');
++  String get collectorSubtitle => _t(
++    'أكمل بياناتك لنراجعها ونفعّل حسابك لإدارة تجميع الشحنات',
++    'Complete your details so we can review and activate your hub collector account',
++  );
++  String get hubArea => _t('منطقة / مركز العمل', 'Hub area');
+ 
+   String get courierTitleStart => _t('انضم', 'Join');
+   String get courierTitleEnd => _t('كمندوب توصيل', 'as a delivery courier');
+@@ -484,6 +478,10 @@ class AppStrings {
+ 
+   // Roles
+   String get roleCollectorTitle => _t('مشرف مركز تجميع', 'Hub Collector');
++  String get roleCollectorDescription => _t(
++    'نسّق تجميع الطلبات وأدر الشحنات داخل مراكز التجميع.',
++    'Coordinate order consolidation and manage parcels inside the hubs.',
++  );
+   String get roleAdminTitle => _t('مدير النظام', 'Super Admin');
+   String get rolePlayTitle => _t('معاينة الأدوار (Admin)', 'Admin Role-Play');
+ 
+@@ -526,6 +524,59 @@ class AppStrings {
+   String get earnedFees => _t('أرباح التوصيل', 'Earned Fees');
+   String get successRate => _t('نسبة النجاح', 'Success Rate');
+ 
++  // Live map & tracking
++  String get liveTracking => _t('التتبع المباشر', 'Live tracking');
++  String get goOnline => _t('ابدأ العمل', 'Go online');
++  String get goOffline => _t('إنهاء العمل', 'Go offline');
++  String get youAreOnline => _t('أنت متصل', "You're online");
++  String get youAreOffline => _t('أنت غير متصل', "You're offline");
++  String get recenter => _t('موقعي', 'My location');
++  String get locationDisabledTitle =>
++      _t('خدمة الموقع متوقفة', 'Location services are off');
++  String get locationDisabledBody => _t(
++    'فعّل الـ GPS لنعرض موقعك على الخريطة ونحدّثه للعملاء.',
++    'Turn on GPS so we can show your position and keep it updated.',
++  );
++  String get locationDeniedTitle =>
++      _t('نحتاج إذن الموقع', 'Location permission needed');
++  String get locationDeniedBody => _t(
++    'اسمح للتطبيق بالوصول لموقعك لتتبع التوصيل مباشرة.',
++    'Allow location access to track deliveries live.',
++  );
++  String get openSettings => _t('فتح الإعدادات', 'Open settings');
++  String get allowLocation => _t('السماح بالموقع', 'Allow location');
++  String get noActiveDeliveries =>
++      _t('لا توجد توصيلات نشطة', 'No active deliveries');
++  String get approxLocation =>
++      _t('الموقع تقريبي حسب المدينة', 'Approximate location (by city)');
++  String get destination => _t('الوجهة', 'Destination');
++  String get routeUnavailable => _t(
++    'تعذّر تحميل المسار، يتم عرض خط مباشر',
++    'Route unavailable, showing a straight line',
++  );
++  String etaMinutes(int minutes) => isArabic ? '$minutes د' : '$minutes min';
++  String distanceKm(double km) {
++    final v = km >= 10 ? km.toStringAsFixed(0) : km.toStringAsFixed(1);
++    return isArabic ? '$v كم' : '$v km';
++  }
++
++  String get locationSyncFailed =>
++      _t('تعذّر تحديث موقعك على الخادم', 'Could not sync your location');
++  String get nearestHub => _t('أقرب مركز', 'Nearest hub');
++  String get backToHub => _t('العودة للمركز', 'Back to hub');
++  String get viewHubPackages => _t('عرض طرود المركز', 'View hub packages');
++  String get packagesInHub => _t('الطرود بالمركز', 'Packages in hub');
++  String get inTransit => _t('في الطريق', 'In transit');
++  String driverLabel(String name) =>
++      isArabic ? 'الكابتن $name' : 'Driver $name';
++  String activeDeliveriesCount(int n) =>
++      isArabic ? '$n توصيلات نشطة' : '$n active deliveries';
++  String get driverLocationPending => _t(
++    'موقع الكابتن غير متاح بعد',
++    "Driver's live location isn't available yet",
++  );
++  String get cancel => _t('إلغاء', 'Cancel');
++
+   // Admin
+   String get navOverview => _t('التحليلات', 'Overview');
+   String get navUsers => _t('المستخدمون', 'Users');
+diff --git a/lib/core/routing/app_router.dart b/lib/core/routing/app_router.dart
+index 8140da7..81f8958 100644
+--- a/lib/core/routing/app_router.dart
++++ b/lib/core/routing/app_router.dart
+@@ -9,7 +9,7 @@ import '../../feats/auth/forgot_password/forgot_password_screen.dart';
+ import '../../feats/auth/login/login_screen.dart';
+ import '../../feats/auth/role_selection/widgets/role_selection_screen.dart';
+ import '../../feats/auth/signup/courier_signup_screen.dart';
+-import '../../feats/auth/signup/merchant_signup_screen.dart';
++import '../../feats/auth/signup/collector_signup_screen.dart';
+ import '../../feats/home/shell/role_shell.dart';
+ import '../../feats/home/shell/role_tabs.dart';
+ import '../../feats/orders/checkout/checkout_page.dart';
+@@ -35,8 +35,8 @@ class AppRouter {
+         return _slideFade(const ForgotPasswordScreen(), settings);
+       case AppRoutes.customerSignup:
+         return _slideFade(_authScope(const CustomerSignupScreen()), settings);
+-      case AppRoutes.merchantSignup:
+-        return _slideFade(_authScope(const MerchantSignupScreen()), settings);
++      case AppRoutes.collectorSignup:
++        return _slideFade(_authScope(const CollectorSignupScreen()), settings);
+       case AppRoutes.courierSignup:
+         return _slideFade(_authScope(const CourierSignupScreen()), settings);
+       case AppRoutes.customerHome:
+diff --git a/lib/core/routing/app_routes.dart b/lib/core/routing/app_routes.dart
+index 407ad90..d33cd2f 100644
+--- a/lib/core/routing/app_routes.dart
++++ b/lib/core/routing/app_routes.dart
+@@ -9,7 +9,7 @@ class AppRoutes {
+   static const String login = '/login';
+   static const String forgotPassword = '/forgot-password';
+   static const String customerSignup = '/signup/customer';
+-  static const String merchantSignup = '/signup/merchant';
++  static const String collectorSignup = '/signup/collector';
+   static const String courierSignup = '/signup/courier';
+   static const String customerHome = '/home/customer';
+   static const String merchantHome = '/home/merchant';
+diff --git a/lib/core/theme/app_palette.dart b/lib/core/theme/app_palette.dart
+index 2ff36d8..a5fae68 100644
+--- a/lib/core/theme/app_palette.dart
++++ b/lib/core/theme/app_palette.dart
+@@ -1,4 +1,5 @@
+ import 'package:flutter/material.dart';
++
+ import '../const/app_colors.dart';
+ 
+ @immutable
+@@ -21,8 +22,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
+     required this.error,
+     required this.trackBase,
+     required this.trackMarker,
+-    required this.merchantBackground,
+-    required this.merchantBorder,
++    required this.collectorBackground,
++    required this.collectorBorder,
+     required this.courierBackground,
+     required this.courierBorder,
+     required this.customerBackground,
+@@ -46,8 +47,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
+   final Color error;
+   final Color trackBase;
+   final Color trackMarker;
+-  final Color merchantBackground;
+-  final Color merchantBorder;
++  final Color collectorBackground;
++  final Color collectorBorder;
+   final Color courierBackground;
+   final Color courierBorder;
+   final Color customerBackground;
+@@ -71,8 +72,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
+     error: AppColors.error,
+     trackBase: AppColors.greyLight,
+     trackMarker: Color(0xFFCBD3DB),
+-    merchantBackground: AppColors.merchantBackground,
+-    merchantBorder: AppColors.merchantBorder,
++    collectorBackground: AppColors.collectorBackground,
++    collectorBorder: AppColors.collectorBorder,
+     courierBackground: AppColors.courierBackground,
+     courierBorder: AppColors.courierBorder,
+     customerBackground: AppColors.customerBackground,
+@@ -97,8 +98,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
+     error: AppColors.darkError,
+     trackBase: AppColors.darkBorder,
+     trackMarker: AppColors.darkTrackMarker,
+-    merchantBackground: AppColors.darkMerchantBackground,
+-    merchantBorder: AppColors.darkMerchantBorder,
++    collectorBackground: AppColors.darkCollectorBackground,
++    collectorBorder: AppColors.darkCollectorBorder,
+     courierBackground: AppColors.darkCourierBackground,
+     courierBorder: AppColors.darkCourierBorder,
+     customerBackground: AppColors.darkCustomerBackground,
+@@ -124,8 +125,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
+     Color? error,
+     Color? trackBase,
+     Color? trackMarker,
+-    Color? merchantBackground,
+-    Color? merchantBorder,
++    Color? collectorBackground,
++    Color? collectorBorder,
+     Color? courierBackground,
+     Color? courierBorder,
+     Color? customerBackground,
+@@ -149,8 +150,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
+       error: error ?? this.error,
+       trackBase: trackBase ?? this.trackBase,
+       trackMarker: trackMarker ?? this.trackMarker,
+-      merchantBackground: merchantBackground ?? this.merchantBackground,
+-      merchantBorder: merchantBorder ?? this.merchantBorder,
++      collectorBackground: collectorBackground ?? this.collectorBackground,
++      collectorBorder: collectorBorder ?? this.collectorBorder,
+       courierBackground: courierBackground ?? this.courierBackground,
+       courierBorder: courierBorder ?? this.courierBorder,
+       customerBackground: customerBackground ?? this.customerBackground,
+@@ -184,8 +185,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
+       error: c(error, other.error),
+       trackBase: c(trackBase, other.trackBase),
+       trackMarker: c(trackMarker, other.trackMarker),
+-      merchantBackground: c(merchantBackground, other.merchantBackground),
+-      merchantBorder: c(merchantBorder, other.merchantBorder),
++      collectorBackground: c(collectorBackground, other.collectorBackground),
++      collectorBorder: c(collectorBorder, other.collectorBorder),
+       courierBackground: c(courierBackground, other.courierBackground),
+       courierBorder: c(courierBorder, other.courierBorder),
+       customerBackground: c(customerBackground, other.customerBackground),
+diff --git a/lib/core/widgets/app_palette.dart b/lib/core/widgets/app_palette.dart
+index 2ff36d8..a5fae68 100644
+--- a/lib/core/widgets/app_palette.dart
++++ b/lib/core/widgets/app_palette.dart
+@@ -1,4 +1,5 @@
+ import 'package:flutter/material.dart';
++
+ import '../const/app_colors.dart';
+ 
+ @immutable
+@@ -21,8 +22,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
+     required this.error,
+     required this.trackBase,
+     required this.trackMarker,
+-    required this.merchantBackground,
+-    required this.merchantBorder,
++    required this.collectorBackground,
++    required this.collectorBorder,
+     required this.courierBackground,
+     required this.courierBorder,
+     required this.customerBackground,
+@@ -46,8 +47,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
+   final Color error;
+   final Color trackBase;
+   final Color trackMarker;
+-  final Color merchantBackground;
+-  final Color merchantBorder;
++  final Color collectorBackground;
++  final Color collectorBorder;
+   final Color courierBackground;
+   final Color courierBorder;
+   final Color customerBackground;
+@@ -71,8 +72,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
+     error: AppColors.error,
+     trackBase: AppColors.greyLight,
+     trackMarker: Color(0xFFCBD3DB),
+-    merchantBackground: AppColors.merchantBackground,
+-    merchantBorder: AppColors.merchantBorder,
++    collectorBackground: AppColors.collectorBackground,
++    collectorBorder: AppColors.collectorBorder,
+     courierBackground: AppColors.courierBackground,
+     courierBorder: AppColors.courierBorder,
+     customerBackground: AppColors.customerBackground,
+@@ -97,8 +98,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
+     error: AppColors.darkError,
+     trackBase: AppColors.darkBorder,
+     trackMarker: AppColors.darkTrackMarker,
+-    merchantBackground: AppColors.darkMerchantBackground,
+-    merchantBorder: AppColors.darkMerchantBorder,
++    collectorBackground: AppColors.darkCollectorBackground,
++    collectorBorder: AppColors.darkCollectorBorder,
+     courierBackground: AppColors.darkCourierBackground,
+     courierBorder: AppColors.darkCourierBorder,
+     customerBackground: AppColors.darkCustomerBackground,
+@@ -124,8 +125,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
+     Color? error,
+     Color? trackBase,
+     Color? trackMarker,
+-    Color? merchantBackground,
+-    Color? merchantBorder,
++    Color? collectorBackground,
++    Color? collectorBorder,
+     Color? courierBackground,
+     Color? courierBorder,
+     Color? customerBackground,
+@@ -149,8 +150,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
+       error: error ?? this.error,
+       trackBase: trackBase ?? this.trackBase,
+       trackMarker: trackMarker ?? this.trackMarker,
+-      merchantBackground: merchantBackground ?? this.merchantBackground,
+-      merchantBorder: merchantBorder ?? this.merchantBorder,
++      collectorBackground: collectorBackground ?? this.collectorBackground,
++      collectorBorder: collectorBorder ?? this.collectorBorder,
+       courierBackground: courierBackground ?? this.courierBackground,
+       courierBorder: courierBorder ?? this.courierBorder,
+       customerBackground: customerBackground ?? this.customerBackground,
+@@ -184,8 +185,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
+       error: c(error, other.error),
+       trackBase: c(trackBase, other.trackBase),
+       trackMarker: c(trackMarker, other.trackMarker),
+-      merchantBackground: c(merchantBackground, other.merchantBackground),
+-      merchantBorder: c(merchantBorder, other.merchantBorder),
++      collectorBackground: c(collectorBackground, other.collectorBackground),
++      collectorBorder: c(collectorBorder, other.collectorBorder),
+       courierBackground: c(courierBackground, other.courierBackground),
+       courierBorder: c(courierBorder, other.courierBorder),
+       customerBackground: c(customerBackground, other.customerBackground),
+diff --git a/lib/feats/auth/data/models/auth_requests.dart b/lib/feats/auth/data/models/auth_requests.dart
+index 3dafe6b..efc3bea 100644
+--- a/lib/feats/auth/data/models/auth_requests.dart
++++ b/lib/feats/auth/data/models/auth_requests.dart
+@@ -31,13 +31,29 @@ class RegisterRequest {
+ }
+ 
+ class LoginRequest {
+-  const LoginRequest({required this.email, required this.password});
++  const LoginRequest({
++    required this.email,
++    required this.password,
++    this.deviceToken,
++    this.deviceType,
++  });
+ 
+   final String email;
+   final String password;
+ 
++  /// FCM token (optional). The collection sends it on login so the backend can
++  /// register the device in one round-trip.
++  final String? deviceToken;
++  final String? deviceType;
++
+   Map<String, dynamic> toJson() {
+-    return {'email': email, 'password': password};
++    return {
++      'email': email,
++      'password': password,
++      if (deviceToken != null && deviceToken!.isNotEmpty)
++        'deviceToken': deviceToken,
++      if (deviceType != null) 'deviceType': deviceType,
++    };
+   }
+ }
+ 
+diff --git a/lib/feats/auth/data/models/user_role.dart b/lib/feats/auth/data/models/user_role.dart
+index 6d01e96..7a14553 100644
+--- a/lib/feats/auth/data/models/user_role.dart
++++ b/lib/feats/auth/data/models/user_role.dart
+@@ -1,16 +1,17 @@
+ import 'package:flutter/material.dart';
++import 'package:solar_icons/solar_icons.dart';
+ import 'package:arab_ora_app/core/localization/app_strings.dart';
+ import 'package:arab_ora_app/core/routing/app_routes.dart';
+ import 'package:arab_ora_app/core/theme/app_palette.dart';
++
+ import '../../../../core/const/app_colors.dart';
+ import '../../../../core/const/app_images.dart';
+ 
+ enum UserRole {
+-  merchant(
+-    image: AppImages.roleMerchant,
+-    imageAlignment: Alignment(0.15, 1),
+-    accent: AppColors.merchantAccent,
+-    signupRoute: AppRoutes.merchantSignup,
++  collector(
++    icon: SolarIconsBold.buildings,
++    accent: AppColors.collectorAccent,
++    signupRoute: AppRoutes.collectorSignup,
+   ),
+   courier(
+     image: AppImages.roleCourier,
+@@ -26,20 +27,24 @@ enum UserRole {
+   );
+ 
+   const UserRole({
+-    required this.image,
+-    required this.imageAlignment,
++    this.image,
++    this.imageAlignment = Alignment.bottomCenter,
++    this.icon,
+     required this.accent,
+     required this.signupRoute,
+   });
+ 
+-  final String image;
++  /// Illustration shown on the role card. Roles without artwork (e.g. the
++  /// collector) fall back to [icon].
++  final String? image;
+   final Alignment imageAlignment;
++  final IconData? icon;
+   final Color accent;
+   final String signupRoute;
+ 
+   String title(AppStrings strings) {
+     return switch (this) {
+-      UserRole.merchant => strings.roleMerchantTitle,
++      UserRole.collector => strings.roleCollectorTitle,
+       UserRole.courier => strings.roleCourierTitle,
+       UserRole.customer => strings.roleCustomerTitle,
+     };
+@@ -47,7 +52,7 @@ enum UserRole {
+ 
+   String description(AppStrings strings) {
+     return switch (this) {
+-      UserRole.merchant => strings.roleMerchantDescription,
++      UserRole.collector => strings.roleCollectorDescription,
+       UserRole.courier => strings.roleCourierDescription,
+       UserRole.customer => strings.roleCustomerDescription,
+     };
+@@ -55,7 +60,7 @@ enum UserRole {
+ 
+   Color background(AppPalette palette) {
+     return switch (this) {
+-      UserRole.merchant => palette.merchantBackground,
++      UserRole.collector => palette.collectorBackground,
+       UserRole.courier => palette.courierBackground,
+       UserRole.customer => palette.customerBackground,
+     };
+@@ -63,7 +68,7 @@ enum UserRole {
+ 
+   Color border(AppPalette palette) {
+     return switch (this) {
+-      UserRole.merchant => palette.merchantBorder,
++      UserRole.collector => palette.collectorBorder,
+       UserRole.courier => palette.courierBorder,
+       UserRole.customer => palette.customerBorder,
+     };
+diff --git a/lib/feats/auth/data/repo/auth_repo_impl.dart b/lib/feats/auth/data/repo/auth_repo_impl.dart
+index 4f23bdb..2a07ecb 100644
+--- a/lib/feats/auth/data/repo/auth_repo_impl.dart
++++ b/lib/feats/auth/data/repo/auth_repo_impl.dart
+@@ -1,6 +1,8 @@
+ import 'dart:convert';
++
+ import 'package:dio/dio.dart';
+ import 'package:flutter/foundation.dart';
++
+ import '../../../../core/errors/failure.dart';
+ import '../../../../core/network/api_caller.dart';
+ import '../../../../core/network/api_endpoints.dart';
+@@ -23,6 +25,14 @@ class AuthRepoImpl implements AuthRepo {
+ 
+   String _normalizeEmail(String email) => email.trim().toLowerCase();
+ 
++  /// `android` / `ios` as expected by the API; null on other platforms so the
++  /// field is simply omitted.
++  String? get _deviceType => switch (defaultTargetPlatform) {
++    TargetPlatform.android => ApiDeviceTypes.android,
++    TargetPlatform.iOS => ApiDeviceTypes.ios,
++    _ => null,
++  };
++
+   String? _clean(String? value) {
+     final trimmed = value?.trim();
+     return trimmed == null || trimmed.isEmpty ? null : trimmed;
+@@ -35,7 +45,11 @@ class AuthRepoImpl implements AuthRepo {
+   }) async {
+     final result = await _caller.call(
+       () => _api.login(
+-        LoginRequest(email: _normalizeEmail(email), password: password),
++        LoginRequest(
++          email: _normalizeEmail(email),
++          password: password,
++          deviceType: _deviceType,
++        ),
+       ),
+     );
+     return _handleAuth(result);
+diff --git a/lib/feats/auth/role_selection/widgets/role_card.dart b/lib/feats/auth/role_selection/widgets/role_card.dart
+index 1eab1c4..063bbc0 100644
+--- a/lib/feats/auth/role_selection/widgets/role_card.dart
++++ b/lib/feats/auth/role_selection/widgets/role_card.dart
+@@ -3,6 +3,7 @@ import 'package:solar_icons/solar_icons.dart';
+ import 'package:arab_ora_app/core/localization/app_strings.dart';
+ import 'package:arab_ora_app/core/theme/app_palette.dart';
+ import 'package:arab_ora_app/core/utils/responsive_extension.dart';
++
+ import '../../../../core/const/app_text_styles.dart';
+ import '../../data/models/user_role.dart';
+ 
+@@ -78,6 +79,8 @@ class RoleCard extends StatelessWidget {
+   }
+ 
+   Widget _image(double radius) {
++    final asset = role.image;
++    if (asset == null) return _iconBadge();
+     return ClipRRect(
+       borderRadius: BorderRadiusDirectional.only(
+         bottomStart: Radius.circular(radius),
+@@ -88,7 +91,7 @@ class RoleCard extends StatelessWidget {
+         duration: const Duration(milliseconds: 320),
+         curve: Curves.easeOutBack,
+         child: Image.asset(
+-          role.image,
++          asset,
+           fit: BoxFit.cover,
+           alignment: role.imageAlignment,
+         ),
+@@ -96,6 +99,25 @@ class RoleCard extends StatelessWidget {
+     );
+   }
+ 
++  Widget _iconBadge() {
++    return Center(
++      child: AnimatedScale(
++        scale: selected ? 1.08 : 1,
++        duration: const Duration(milliseconds: 320),
++        curve: Curves.easeOutBack,
++        child: Container(
++          width: 72.r,
++          height: 72.r,
++          decoration: BoxDecoration(
++            shape: BoxShape.circle,
++            color: role.accent.withValues(alpha: 0.14),
++          ),
++          child: Icon(role.icon, color: role.accent, size: 38.r),
++        ),
++      ),
++    );
++  }
++
+   Widget _content(BuildContext context, double imageWidth, AppStrings strings) {
+     return Padding(
+       padding: EdgeInsetsDirectional.only(end: 16.w),
+diff --git a/lib/feats/auth/signup/merchant_signup_screen.dart b/lib/feats/auth/signup/collector_signup_screen.dart
+similarity index 64%
+rename from lib/feats/auth/signup/merchant_signup_screen.dart
+rename to lib/feats/auth/signup/collector_signup_screen.dart
+index a936c5b..6008e50 100644
+--- a/lib/feats/auth/signup/merchant_signup_screen.dart
++++ b/lib/feats/auth/signup/collector_signup_screen.dart
+@@ -8,6 +8,7 @@ import 'package:arab_ora_app/core/network/api_endpoints.dart';
+ import 'package:arab_ora_app/core/utils/responsive_extension.dart';
+ import 'package:arab_ora_app/core/utils/validators.dart';
+ import 'package:arab_ora_app/core/widgets/app_text_field.dart';
++
+ import '../data/logic/auth_cubit.dart';
+ import '../widgets/auth_footer_link.dart';
+ import '../widgets/auth_header.dart';
+@@ -20,22 +21,23 @@ import '../widgets/phone_field.dart';
+ import '../widgets/photo_picker_field.dart';
+ import '../widgets/terms_checkbox.dart';
+ 
+-class MerchantSignupScreen extends StatefulWidget {
+-  const MerchantSignupScreen({super.key});
++/// Sign-up for the hub collector role (`role: collector`).
++///
++/// Merchants no longer self-register from the app; they only log in.
++class CollectorSignupScreen extends StatefulWidget {
++  const CollectorSignupScreen({super.key});
+ 
+   @override
+-  State<MerchantSignupScreen> createState() => _MerchantSignupScreenState();
++  State<CollectorSignupScreen> createState() => _CollectorSignupScreenState();
+ }
+ 
+-class _MerchantSignupScreenState extends State<MerchantSignupScreen> {
++class _CollectorSignupScreenState extends State<CollectorSignupScreen> {
+   final _formKey = GlobalKey<FormState>();
+-  final _storeName = TextEditingController();
+-  final _ownerName = TextEditingController();
++  final _name = TextEditingController();
+   final _email = TextEditingController();
+   final _phone = TextEditingController();
+-  final _registrationNumber = TextEditingController();
+-  final _taxNumber = TextEditingController();
+-  final _address = TextEditingController();
++  final _nationalId = TextEditingController();
++  final _hubArea = TextEditingController();
+   final _password = TextEditingController();
+   final _confirm = TextEditingController();
+ 
+@@ -43,12 +45,12 @@ class _MerchantSignupScreenState extends State<MerchantSignupScreen> {
+     FocusScope.of(context).unfocus();
+     if (!_formKey.currentState!.validate()) return;
+     context.read<AuthCubit>().register(
+-      name: _ownerName.text,
++      name: _name.text,
+       email: _email.text,
+       phone: _phone.text,
+       password: _password.text,
+-      role: ApiRoles.seller,
+-      brandName: _storeName.text,
++      role: ApiRoles.collector,
++      nationalId: _nationalId.text,
+     );
+   }
+ 
+@@ -58,13 +60,11 @@ class _MerchantSignupScreenState extends State<MerchantSignupScreen> {
+ 
+   @override
+   void dispose() {
+-    _storeName.dispose();
+-    _ownerName.dispose();
++    _name.dispose();
+     _email.dispose();
+     _phone.dispose();
+-    _registrationNumber.dispose();
+-    _taxNumber.dispose();
+-    _address.dispose();
++    _nationalId.dispose();
++    _hubArea.dispose();
+     _password.dispose();
+     _confirm.dispose();
+     super.dispose();
+@@ -80,9 +80,9 @@ class _MerchantSignupScreenState extends State<MerchantSignupScreen> {
+         children: [
+           SizedBox(height: 8.h),
+           AuthHeader(
+-            titleStart: strings.merchantTitleStart,
+-            titleEnd: strings.merchantTitleEnd,
+-            subtitle: strings.merchantSubtitle,
++            titleStart: strings.collectorTitleStart,
++            titleEnd: strings.collectorTitleEnd,
++            subtitle: strings.collectorSubtitle,
+           ),
+           SizedBox(height: 24.h),
+           Form(
+@@ -91,14 +91,8 @@ class _MerchantSignupScreenState extends State<MerchantSignupScreen> {
+               spacing: 12.h,
+               children: [
+                 AppTextField(
+-                  controller: _storeName,
+-                  hint: strings.storeName,
+-                  prefixIcon: SolarIconsOutline.shop,
+-                  validator: Validators.notEmpty(strings),
+-                ),
+-                AppTextField(
+-                  controller: _ownerName,
+-                  hint: strings.ownerName,
++                  controller: _name,
++                  hint: strings.fullName,
+                   prefixIcon: SolarIconsOutline.user,
+                   autofillHints: const [AutofillHints.name],
+                   validator: Validators.notEmpty(strings),
+@@ -106,29 +100,33 @@ class _MerchantSignupScreenState extends State<MerchantSignupScreen> {
+                 EmailField(controller: _email),
+                 PhoneField(controller: _phone),
+                 AppTextField(
+-                  controller: _registrationNumber,
+-                  hint: strings.commercialRegister,
+-                  prefixIcon: SolarIconsOutline.bill,
++                  controller: _nationalId,
++                  hint: strings.nationalId,
++                  prefixIcon: SolarIconsOutline.userId,
+                   keyboardType: TextInputType.number,
++                  maxLength: 14,
+                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+-                  validator: Validators.notEmpty(strings),
++                  validator: Validators.nationalId(strings),
+                 ),
+                 AppTextField(
+-                  controller: _taxNumber,
+-                  hint: strings.taxNumber,
+-                  prefixIcon: SolarIconsOutline.hashtag,
+-                  keyboardType: TextInputType.number,
+-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+-                ),
+-                AppTextField(
+-                  controller: _address,
+-                  hint: strings.storeAddress,
+-                  prefixIcon: SolarIconsOutline.mapPoint,
++                  controller: _hubArea,
++                  hint: strings.hubArea,
++                  prefixIcon: SolarIconsOutline.buildings,
+                   validator: Validators.notEmpty(strings),
+                 ),
+                 PhotoPickerField(
+-                  label: strings.commercialRegisterPhoto,
+-                  icon: SolarIconsOutline.document,
++                  label: strings.nationalIdFront,
++                  icon: SolarIconsOutline.userId,
++                  requiredMessage: strings.photoRequired,
++                ),
++                PhotoPickerField(
++                  label: strings.nationalIdBack,
++                  icon: SolarIconsOutline.userId,
++                  requiredMessage: strings.photoRequired,
++                ),
++                PhotoPickerField(
++                  label: strings.personalPhoto,
++                  icon: SolarIconsOutline.userCircle,
+                   requiredMessage: strings.photoRequired,
+                 ),
+                 PasswordFields(password: _password, confirm: _confirm),
+diff --git a/lib/feats/collector/data/models/hub_models.dart b/lib/feats/collector/data/models/hub_models.dart
+index c2ad907..0159c4b 100644
+--- a/lib/feats/collector/data/models/hub_models.dart
++++ b/lib/feats/collector/data/models/hub_models.dart
+@@ -1,3 +1,7 @@
++import 'package:latlong2/latlong.dart';
++
++import '../../../map/data/geo_parse.dart';
++
+ class MicroHub {
+   const MicroHub({
+     required this.id,
+@@ -8,6 +12,7 @@ class MicroHub {
+     required this.city,
+     required this.address,
+     required this.active,
++    this.location,
+   });
+ 
+   factory MicroHub.fromJson(Map<String, dynamic> json) {
+@@ -20,6 +25,7 @@ class MicroHub {
+       city: (json['city'] ?? '').toString(),
+       address: (json['address'] ?? '').toString(),
+       active: json['active'] != false,
++      location: GeoParse.fromJson(json),
+     );
+   }
+ 
+@@ -32,6 +38,10 @@ class MicroHub {
+   final String address;
+   final bool active;
+ 
++  /// Hub coordinates when the API sends them; maps otherwise place the hub at
++  /// its city centre.
++  final LatLng? location;
++
+   String label(bool isArabic) => isArabic && nameAr.isNotEmpty ? nameAr : name;
+ }
+ 
+diff --git a/lib/feats/collector/pages/collector_map_page.dart b/lib/feats/collector/pages/collector_map_page.dart
+new file mode 100644
+index 0000000..463e071
+--- /dev/null
++++ b/lib/feats/collector/pages/collector_map_page.dart
+@@ -0,0 +1,752 @@
++import 'dart:async';
++
++import 'package:flutter/material.dart';
++import 'package:flutter_map/flutter_map.dart';
++import 'package:latlong2/latlong.dart';
++import 'package:solar_icons/solar_icons.dart';
++import 'package:arab_ora_app/core/const/app_text_styles.dart';
++import 'package:arab_ora_app/core/di/injection.dart';
++import 'package:arab_ora_app/core/errors/failure.dart';
++import 'package:arab_ora_app/core/errors/failure_message.dart';
++import 'package:arab_ora_app/core/localization/app_strings.dart';
++import 'package:arab_ora_app/core/theme/app_palette.dart';
++import 'package:arab_ora_app/core/utils/responsive_extension.dart';
++import 'package:arab_ora_app/core/widgets/app_button.dart';
++import 'package:arab_ora_app/core/widgets/app_snackbar.dart';
++
++import '../../home/shell/home_colors.dart';
++import '../../map/data/egypt_geo.dart';
++import '../../map/data/location_service.dart';
++import '../../map/data/route_service.dart';
++import '../../map/widgets/aura_map.dart';
++import '../../map/widgets/map_chrome.dart';
++import '../../map/widgets/map_markers.dart';
++import '../../orders/data/models/order_model.dart';
++import '../../orders/data/repo/orders_repo.dart';
++import '../data/models/hub_models.dart';
++import '../data/repo/collector_repo.dart';
++
++/// Uber-style map for hub collectors: micro-hubs, the orders waiting in /
++/// leaving the hubs, the collector's own position and, for orders that are out
++/// for delivery, the driver's live position (when the API exposes it).
++class CollectorMapPage extends StatefulWidget {
++  const CollectorMapPage({super.key});
++
++  @override
++  State<CollectorMapPage> createState() => _CollectorMapPageState();
++}
++
++class _CollectorMapPageState extends State<CollectorMapPage> {
++  static const Duration _pollEvery = Duration(seconds: 15);
++  static const int _maxPolledOrders = 8;
++
++  final MapController _map = MapController();
++  final RouteService _routes = getIt<RouteService>();
++  final LocationService _location = const LocationService();
++
++  bool _mapReady = false;
++  bool _loading = true;
++  Failure? _failure;
++
++  List<MicroHub> _hubs = const [];
++  List<OrderModel> _orders = const [];
++  final Map<String, LatLng> _hubPoints = {};
++  final Map<String, LatLng> _orderPoints = {};
++  final Map<String, LatLng> _driverPoints = {};
++
++  LatLng? _me;
++  MicroHub? _hub;
++  OrderModel? _order;
++  List<HubPackage> _packages = const [];
++  bool _loadingPackages = false;
++
++  RouteInfo? _route;
++  int _routeToken = 0;
++  Timer? _poll;
++
++  @override
++  void initState() {
++    super.initState();
++    _locate(request: true, move: false);
++    _load();
++  }
++
++  @override
++  void dispose() {
++    _poll?.cancel();
++    _map.dispose();
++    super.dispose();
++  }
++
++  Future<void> _locate({required bool request, required bool move}) async {
++    final access = await _location.ensureAccess(request: request);
++    if (!mounted) return;
++    if (access != LocationAccess.granted) {
++      if (move) {
++        final strings = AppStrings.of(context);
++        AppSnackBar.show(
++          context,
++          type: SnackType.warning,
++          title: strings.locationDeniedTitle,
++          message: strings.locationDeniedBody,
++        );
++      }
++      return;
++    }
++    final fix = await _location.current();
++    if (!mounted || fix == null) return;
++    setState(() => _me = LocationService.toLatLng(fix));
++    if (move && _mapReady) _map.move(_me!, 15);
++    if (_hub != null) _routeTo(_me, _hubPoints[_hub!.code]);
++  }
++
++  Future<void> _load() async {
++    setState(() {
++      _loading = true;
++      _failure = null;
++    });
++    final repo = getIt<CollectorRepo>();
++    final hubsFuture = repo.getHubs();
++    final ordersFuture = repo.getCollectorOrders();
++    final hubsRes = await hubsFuture;
++    final ordersRes = await ordersFuture;
++    if (!mounted) return;
++
++    hubsRes.fold(
++      (f) => setState(() {
++        _loading = false;
++        _failure = f;
++      }),
++      (hubs) {
++        final orders = ordersRes.fold(
++          (_) => const <OrderModel>[],
++          (list) => list,
++        );
++        _hubPoints.clear();
++        _orderPoints.clear();
++        for (final hub in hubs) {
++          final p =
++              hub.location ??
++              EgyptGeo.lookup(governorate: hub.governorate, city: hub.city);
++          if (p != null) _hubPoints[hub.code] = p;
++        }
++        for (final o in orders) {
++          final p =
++              o.destinationLocation ??
++              EgyptGeo.spread(
++                seed: '${o.lookupId}|${o.address}',
++                governorate: o.governorate,
++                city: o.city,
++              );
++          if (p != null) _orderPoints[o.lookupId] = p;
++        }
++        setState(() {
++          _loading = false;
++          _hubs = hubs.where((h) => h.active).toList();
++          _orders = orders;
++          _order = null;
++          _route = null;
++          if (_hub == null || !_hubs.any((h) => h.code == _hub!.code)) {
++            _hub = _nearestHub() ?? (_hubs.isEmpty ? null : _hubs.first);
++          }
++        });
++        if (_hub != null) _loadPackages(_hub!);
++        _startPolling();
++        WidgetsBinding.instance.addPostFrameCallback((_) => _fitAll());
++      },
++    );
++  }
++
++  MicroHub? _nearestHub() {
++    final me = _me;
++    if (me == null) return null;
++    MicroHub? best;
++    var bestMeters = double.infinity;
++    for (final hub in _hubs) {
++      final p = _hubPoints[hub.code];
++      if (p == null) continue;
++      final m = const Distance().as(LengthUnit.Meter, me, p);
++      if (m < bestMeters) {
++        bestMeters = m;
++        best = hub;
++      }
++    }
++    return best;
++  }
++
++  Future<void> _loadPackages(MicroHub hub) async {
++    setState(() {
++      _loadingPackages = true;
++      _packages = const [];
++    });
++    final res = await getIt<CollectorRepo>().getHubPackages(hub.code);
++    if (!mounted || _hub?.code != hub.code) return;
++    setState(() {
++      _loadingPackages = false;
++      _packages = res.fold((_) => const <HubPackage>[], (list) => list);
++    });
++  }
++
++  void _startPolling() {
++    _poll?.cancel();
++    final hasTransit = _orders.any((o) => o.status == 'out_for_delivery');
++    if (!hasTransit) return;
++    _pollDrivers();
++    _poll = Timer.periodic(_pollEvery, (_) => _pollDrivers());
++  }
++
++  Future<void> _pollDrivers() async {
++    final repo = getIt<OrdersRepo>();
++    final inTransit = _orders
++        .where((o) => o.status == 'out_for_delivery')
++        .take(_maxPolledOrders)
++        .toList();
++    for (final o in inTransit) {
++      final res = await repo.getOrder(o.lookupId);
++      if (!mounted) return;
++      res.fold((_) {}, (fresh) {
++        final p = fresh.driverLocation;
++        if (p != null) setState(() => _driverPoints[o.lookupId] = p);
++      });
++    }
++    if (_order != null) _routeForOrder(_order!);
++  }
++
++  Future<void> _routeTo(LatLng? from, LatLng? to) async {
++    if (from == null || to == null) {
++      if (mounted) setState(() => _route = null);
++      return;
++    }
++    final token = ++_routeToken;
++    final route = await _routes.route(from, to);
++    if (!mounted || token != _routeToken) return;
++    setState(() => _route = route);
++  }
++
++  void _routeForOrder(OrderModel order) {
++    _routeTo(_driverPoints[order.lookupId], _orderPoints[order.lookupId]);
++  }
++
++  void _selectHub(MicroHub hub) {
++    setState(() {
++      _hub = hub;
++      _order = null;
++      _route = null;
++    });
++    final p = _hubPoints[hub.code];
++    if (p != null && _mapReady) _map.move(p, 14);
++    _loadPackages(hub);
++    _routeTo(_me, p);
++  }
++
++  void _selectOrder(OrderModel order) {
++    setState(() {
++      _order = order;
++      _route = null;
++    });
++    final dest = _orderPoints[order.lookupId];
++    final driver = _driverPoints[order.lookupId];
++    if (_mapReady) {
++      final pts = [?driver, ?dest];
++      if (pts.length >= 2) {
++        _map.fitCamera(
++          CameraFit.bounds(
++            bounds: LatLngBounds.fromPoints(pts),
++            padding: EdgeInsets.fromLTRB(48.w, 120.h, 48.w, 300.h),
++            maxZoom: 16,
++          ),
++        );
++      } else if (pts.isNotEmpty) {
++        _map.move(pts.first, 14);
++      }
++    }
++    _routeForOrder(order);
++  }
++
++  void _fitAll() {
++    if (!_mapReady) return;
++    final pts = <LatLng>[
++      ..._hubPoints.values,
++      ..._orderPoints.values,
++      ..._driverPoints.values,
++      ?_me,
++    ];
++    if (pts.isEmpty) return;
++    if (pts.length == 1) {
++      _map.move(pts.first, 13);
++      return;
++    }
++    _map.fitCamera(
++      CameraFit.bounds(
++        bounds: LatLngBounds.fromPoints(pts),
++        padding: EdgeInsets.fromLTRB(48.w, 120.h, 48.w, 300.h),
++        maxZoom: 15,
++      ),
++    );
++  }
++
++  Color _statusColor(AppPalette palette, String status) {
++    return switch (status) {
++      'out_for_delivery' => palette.brand,
++      'collected_in_hub' || 'ready_for_collection' => palette.accent,
++      _ => palette.textSecondary,
++    };
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    final strings = AppStrings.of(context);
++    final inTransit = _orders
++        .where((o) => o.status == 'out_for_delivery')
++        .length;
++
++    return Stack(
++      fit: StackFit.expand,
++      children: [
++        AuraMap(
++          controller: _map,
++          initialCenter: _me ?? EgyptGeo.defaultCenter,
++          initialZoom: 10,
++          onMapReady: () {
++            _mapReady = true;
++            _fitAll();
++          },
++          layers: [
++            AuraRouteLayer(
++              points: _route?.points ?? const [],
++              color: palette.brand,
++              approximate: _route?.isApproximate ?? false,
++            ),
++            MarkerLayer(markers: _markers(palette)),
++          ],
++        ),
++        Positioned(
++          top: 0,
++          left: 0,
++          right: 0,
++          child: SafeArea(
++            bottom: false,
++            child: Padding(
++              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
++              child: Row(
++                children: [
++                  MapStatusPill(
++                    label: strings.activeDeliveriesCount(inTransit),
++                    active: inTransit > 0,
++                  ),
++                  const Spacer(),
++                  MapRoundButton(
++                    icon: Icons.refresh_rounded,
++                    tooltip: strings.retry,
++                    loading: _loading,
++                    onTap: _load,
++                  ),
++                ],
++              ),
++            ),
++          ),
++        ),
++        Positioned(
++          left: 0,
++          right: 0,
++          bottom: 0,
++          child: Column(
++            mainAxisSize: MainAxisSize.min,
++            crossAxisAlignment: CrossAxisAlignment.end,
++            children: [
++              Padding(
++                padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
++                child: Column(
++                  spacing: 10.h,
++                  children: [
++                    MapRoundButton(
++                      icon: Icons.zoom_out_map_rounded,
++                      tooltip: strings.liveTracking,
++                      onTap: _fitAll,
++                    ),
++                    MapRoundButton(
++                      icon: SolarIconsBold.mapPointWave,
++                      tooltip: strings.recenter,
++                      onTap: () => _locate(request: true, move: true),
++                    ),
++                  ],
++                ),
++              ),
++              MapBottomPanel(child: _panel(context, palette, strings)),
++            ],
++          ),
++        ),
++      ],
++    );
++  }
++
++  List<Marker> _markers(AppPalette palette) {
++    final markers = <Marker>[];
++
++    for (final order in _orders) {
++      final p = _orderPoints[order.lookupId];
++      if (p == null) continue;
++      final selected = _order?.lookupId == order.lookupId;
++      markers.add(
++        Marker(
++          point: p,
++          width: 120,
++          height: selected ? 76 : 30,
++          alignment: selected ? Alignment.topCenter : Alignment.center,
++          child: GestureDetector(
++            behavior: HitTestBehavior.opaque,
++            onTap: () => _selectOrder(order),
++            child: DestinationPin(
++              label: order.orderNumber,
++              selected: selected,
++              color: _statusColor(palette, order.status),
++            ),
++          ),
++        ),
++      );
++    }
++
++    for (final hub in _hubs) {
++      final p = _hubPoints[hub.code];
++      if (p == null) continue;
++      final selected = _hub?.code == hub.code && _order == null;
++      markers.add(
++        Marker(
++          point: p,
++          width: 56,
++          height: 56,
++          child: GestureDetector(
++            behavior: HitTestBehavior.opaque,
++            onTap: () => _selectHub(hub),
++            child: HubPin(color: palette.accent, selected: selected),
++          ),
++        ),
++      );
++    }
++
++    for (final entry in _driverPoints.entries) {
++      final order = _orders.where((o) => o.lookupId == entry.key).firstOrNull;
++      final selected = _order?.lookupId == entry.key;
++      markers.add(
++        Marker(
++          point: entry.value,
++          width: 120,
++          height: 70,
++          child: GestureDetector(
++            behavior: HitTestBehavior.opaque,
++            onTap: order == null ? null : () => _selectOrder(order),
++            child: DriverPin(label: order?.driverName, selected: selected),
++          ),
++        ),
++      );
++    }
++
++    final me = _me;
++    if (me != null) {
++      markers.add(
++        Marker(
++          point: me,
++          width: 64,
++          height: 64,
++          child: const LiveLocationMarker(),
++        ),
++      );
++    }
++    return markers;
++  }
++
++  Widget _panel(BuildContext context, AppPalette palette, AppStrings strings) {
++    if (_loading && _hubs.isEmpty) {
++      return Padding(
++        padding: EdgeInsets.symmetric(vertical: 28.h),
++        child: Center(child: CircularProgressIndicator(color: palette.brand)),
++      );
++    }
++    if (_failure != null) {
++      return Column(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        spacing: 12.h,
++        children: [
++          Text(
++            FailureMessage.message(strings, _failure!),
++            style: AppTextStyles.cardDescription(context),
++          ),
++          AppButton(
++            label: strings.retry,
++            onPressed: _load,
++            height: 46.h,
++            radius: 14.r,
++          ),
++        ],
++      );
++    }
++    final order = _order;
++    if (order != null) return _orderPanel(context, palette, strings, order);
++    final hub = _hub;
++    if (hub != null) return _hubPanel(context, palette, strings, hub);
++    return Padding(
++      padding: EdgeInsets.symmetric(vertical: 18.h),
++      child: Text(
++        strings.noOrdersYet,
++        style: AppTextStyles.fieldLabel(context),
++      ),
++    );
++  }
++
++  Widget _etaText(BuildContext context, AppStrings strings) {
++    final r = _route;
++    return Text(
++      r == null
++          ? '--'
++          : '${strings.etaMinutes(r.etaMinutes)} • ${strings.distanceKm(r.distanceKm)}',
++      style: AppTextStyles.authTitle(context).copyWith(fontSize: 22.sp),
++    );
++  }
++
++  Widget _hubPanel(
++    BuildContext context,
++    AppPalette palette,
++    AppStrings strings,
++    MicroHub hub,
++  ) {
++    final isNearest = _me != null && _nearestHub()?.code == hub.code;
++
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.start,
++      spacing: 12.h,
++      children: [
++        Row(
++          children: [
++            Expanded(child: _etaText(context, strings)),
++            if (isNearest)
++              _Badge(label: strings.nearestHub, color: palette.accent),
++          ],
++        ),
++        if (_hubs.length > 1)
++          SizedBox(
++            height: 36.h,
++            child: ListView.separated(
++              scrollDirection: Axis.horizontal,
++              itemCount: _hubs.length,
++              separatorBuilder: (_, _) => SizedBox(width: 8.w),
++              itemBuilder: (context, i) {
++                final h = _hubs[i];
++                final on = h.code == hub.code;
++                return GestureDetector(
++                  onTap: () => _selectHub(h),
++                  child: AnimatedContainer(
++                    duration: const Duration(milliseconds: 200),
++                    padding: EdgeInsets.symmetric(horizontal: 12.w),
++                    alignment: Alignment.center,
++                    decoration: BoxDecoration(
++                      color: on ? palette.brand : palette.fieldFill,
++                      borderRadius: BorderRadius.circular(18.r),
++                      border: Border.all(
++                        color: on ? palette.brand : palette.border,
++                      ),
++                    ),
++                    child: Text(
++                      h.code,
++                      style: AppTextStyles.caption(context).copyWith(
++                        fontWeight: FontWeight.w700,
++                        color: on ? palette.onBrand : palette.text,
++                      ),
++                    ),
++                  ),
++                );
++              },
++            ),
++          ),
++        Row(
++          crossAxisAlignment: CrossAxisAlignment.start,
++          spacing: 12.w,
++          children: [
++            Container(
++              width: 38.r,
++              height: 38.r,
++              decoration: BoxDecoration(
++                color: palette.accent.withValues(alpha: 0.14),
++                borderRadius: BorderRadius.circular(12.r),
++              ),
++              child: Icon(
++                SolarIconsBold.buildings,
++                color: palette.accent,
++                size: 20.r,
++              ),
++            ),
++            Expanded(
++              child: Column(
++                crossAxisAlignment: CrossAxisAlignment.start,
++                spacing: 2.h,
++                children: [
++                  Text(
++                    hub.label(strings.isArabic),
++                    style: AppTextStyles.fieldLabel(context),
++                  ),
++                  Text(
++                    '${hub.code} • ${hub.city}, ${hub.governorate}',
++                    style: AppTextStyles.caption(context),
++                  ),
++                  if (hub.address.isNotEmpty)
++                    Text(
++                      hub.address,
++                      maxLines: 2,
++                      overflow: TextOverflow.ellipsis,
++                      style: AppTextStyles.cardDescription(context),
++                    ),
++                  if (hub.location == null)
++                    Text(
++                      strings.approxLocation,
++                      style: AppTextStyles.caption(context)
++                          .copyWith(color: palette.textSecondary),
++                    ),
++                ],
++              ),
++            ),
++          ],
++        ),
++        Text(
++          '${strings.packagesInHub}${_loadingPackages ? '' : ' (${_packages.length})'}',
++          style: AppTextStyles.fieldLabel(context),
++        ),
++        if (_loadingPackages)
++          const LinearProgressIndicator(minHeight: 3)
++        else if (_packages.isEmpty)
++          Text(
++            strings.noOrdersYet,
++            style: AppTextStyles.cardDescription(context),
++          )
++        else
++          for (final pkg in _packages.take(3))
++            Row(
++              spacing: 10.w,
++              children: [
++                Icon(
++                  SolarIconsOutline.box,
++                  size: 18.r,
++                  color: palette.textSecondary,
++                ),
++                Expanded(
++                  child: Text(
++                    '${pkg.packageId} • ${pkg.status}'
++                    '${pkg.driverName.isEmpty ? '' : ' • ${pkg.driverName}'}',
++                    maxLines: 1,
++                    overflow: TextOverflow.ellipsis,
++                    style: AppTextStyles.cardDescription(context),
++                  ),
++                ),
++                Text(
++                  '${pkg.ordersCount}',
++                  style: AppTextStyles.fieldLabel(context),
++                ),
++              ],
++            ),
++      ],
++    );
++  }
++
++  Widget _orderPanel(
++    BuildContext context,
++    AppPalette palette,
++    AppStrings strings,
++    OrderModel order,
++  ) {
++    final transit = order.status == 'out_for_delivery';
++    final hasDriverPoint = _driverPoints.containsKey(order.lookupId);
++
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.start,
++      spacing: 12.h,
++      children: [
++        Row(
++          children: [
++            Expanded(
++              child: transit && hasDriverPoint
++                  ? _etaText(context, strings)
++                  : Text(
++                      order.orderNumber,
++                      style: AppTextStyles.authTitle(context)
++                          .copyWith(fontSize: 22.sp),
++                    ),
++            ),
++            _Badge(
++              label: OrderModel.localizedStatus(order.status, strings.isArabic),
++              color: _statusColor(palette, order.status),
++            ),
++          ],
++        ),
++        Text(
++          '${order.customerName}\n${order.governorate} - ${order.city}\n${order.address}',
++          maxLines: 3,
++          overflow: TextOverflow.ellipsis,
++          style: AppTextStyles.cardDescription(context),
++        ),
++        if (order.destinationLocation == null)
++          Text(
++            strings.approxLocation,
++            style: AppTextStyles.caption(context)
++                .copyWith(color: palette.textSecondary),
++          ),
++        if ((order.driverName ?? '').isNotEmpty)
++          Row(
++            spacing: 10.w,
++            children: [
++              Icon(SolarIconsBold.delivery, size: 20.r, color: palette.brand),
++              Expanded(
++                child: Text(
++                  '${strings.driverLabel(order.driverName!)}'
++                  '${(order.driverPhone ?? '').isEmpty ? '' : ' • ${order.driverPhone}'}',
++                  style: AppTextStyles.fieldLabel(context),
++                ),
++              ),
++            ],
++          ),
++        if (transit && !hasDriverPoint)
++          Text(
++            strings.driverLocationPending,
++            style: AppTextStyles.caption(context)
++                .copyWith(color: palette.textSecondary),
++          ),
++        if ((order.packageId ?? '').isNotEmpty)
++          Text(
++            '${strings.hubPackages}: ${order.packageId}',
++            style: AppTextStyles.caption(context),
++          ),
++        AppButton(
++          label: strings.backToHub,
++          variant: AppButtonVariant.outlined,
++          onPressed: () {
++            final h = _hub ?? (_hubs.isEmpty ? null : _hubs.first);
++            if (h != null) _selectHub(h);
++          },
++          height: 46.h,
++          radius: 14.r,
++        ),
++      ],
++    );
++  }
++}
++
++class _Badge extends StatelessWidget {
++  final String label;
++  final Color color;
++
++  const _Badge({required this.label, required this.color});
++
++  @override
++  Widget build(BuildContext context) {
++    return Container(
++      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
++      decoration: BoxDecoration(
++        color: color.withValues(alpha: 0.14),
++        borderRadius: BorderRadius.circular(10.r),
++      ),
++      child: Text(
++        label,
++        style: AppTextStyles.caption(context)
++            .copyWith(color: color, fontWeight: FontWeight.w700),
++      ),
++    );
++  }
++}
+diff --git a/lib/feats/driver/data/logic/driver_tracking_controller.dart b/lib/feats/driver/data/logic/driver_tracking_controller.dart
+new file mode 100644
+index 0000000..8a19608
+--- /dev/null
++++ b/lib/feats/driver/data/logic/driver_tracking_controller.dart
+@@ -0,0 +1,169 @@
++import 'dart:async';
++
++import 'package:flutter/foundation.dart';
++import 'package:geolocator/geolocator.dart';
++import 'package:latlong2/latlong.dart';
++
++import '../../../map/data/egypt_geo.dart';
++import '../../../map/data/location_service.dart';
++import '../repo/driver_repo.dart';
++
++/// Streams the driver's GPS position and pushes it to `PUT /driver/location`.
++///
++/// * Going online starts the GPS stream and sends the first fix immediately.
++/// * While online, updates are throttled to at most one request every
++///   [minPushInterval] and only when the driver moved at least
++///   [minPushMeters] (the GPS stream itself already uses a distance filter).
++/// * Going offline (or disposing while online) tells the backend
++///   `isOnline: false`.
++///
++/// Tracking runs while the app is in the foreground. Background tracking
++/// needs a platform foreground service and is intentionally not included.
++class DriverTrackingController extends ChangeNotifier {
++  DriverTrackingController({
++    required DriverRepo repo,
++    LocationService location = const LocationService(),
++  }) : _repo = repo,
++       _location = location;
++
++  static const Duration minPushInterval = Duration(seconds: 8);
++  static const double minPushMeters = 10;
++
++  final DriverRepo _repo;
++  final LocationService _location;
++
++  LatLng? position;
++  double? heading;
++  LocationAccess access = LocationAccess.granted;
++  bool accessChecked = false;
++  bool isOnline = false;
++  bool busy = false;
++  bool lastSyncFailed = false;
++  DateTime? lastSyncAt;
++
++  StreamSubscription<Position>? _sub;
++  DateTime? _lastPushAt;
++  LatLng? _lastPushed;
++  bool _disposed = false;
++
++  /// Reads the permission state and, if granted, one location fix so the map
++  /// can centre on the driver before they go online.
++  Future<void> initLocation({bool request = true}) async {
++    access = await _location.ensureAccess(request: request);
++    accessChecked = true;
++    if (access == LocationAccess.granted && position == null) {
++      final fix = await _location.current();
++      if (fix != null) _apply(fix);
++    }
++    _notify();
++  }
++
++  Future<void> goOnline() async {
++    if (busy || isOnline) return;
++    busy = true;
++    _notify();
++
++    access = await _location.ensureAccess();
++    accessChecked = true;
++    if (access != LocationAccess.granted) {
++      busy = false;
++      _notify();
++      return;
++    }
++
++    if (position == null) {
++      final fix = await _location.current();
++      if (fix != null) _apply(fix);
++    }
++
++    isOnline = true;
++    _notify();
++    await _push(force: true);
++
++    await _sub?.cancel();
++    _sub = _location.positions().listen(_onPosition, onError: (_) {});
++    busy = false;
++    _notify();
++  }
++
++  Future<void> goOffline() async {
++    if (busy || !isOnline) return;
++    busy = true;
++    await _sub?.cancel();
++    _sub = null;
++    isOnline = false;
++    _notify();
++    await _pushOffline();
++    busy = false;
++    _notify();
++  }
++
++  void _onPosition(Position fix) {
++    _apply(fix);
++    _notify();
++    _push();
++  }
++
++  void _apply(Position fix) {
++    position = LocationService.toLatLng(fix);
++    if (fix.heading >= 0 && fix.speed > 0.5) heading = fix.heading;
++  }
++
++  Future<void> _push({bool force = false}) async {
++    final here = position;
++    if (here == null || !isOnline) return;
++
++    final now = DateTime.now();
++    if (!force) {
++      final last = _lastPushAt;
++      if (last != null && now.difference(last) < minPushInterval) return;
++      final prev = _lastPushed;
++      if (prev != null &&
++          const Distance().as(LengthUnit.Meter, prev, here) < minPushMeters) {
++        return;
++      }
++    }
++
++    _lastPushAt = now;
++    _lastPushed = here;
++    final res = await _repo.updateLocation(
++      lat: here.latitude,
++      lng: here.longitude,
++      isOnline: true,
++    );
++    res.fold(
++      (_) {
++        lastSyncFailed = true;
++      },
++      (_) {
++        lastSyncFailed = false;
++        lastSyncAt = DateTime.now();
++      },
++    );
++    _notify();
++  }
++
++  Future<void> _pushOffline() async {
++    final here = position ?? EgyptGeo.defaultCenter;
++    await _repo.updateLocation(
++      lat: here.latitude,
++      lng: here.longitude,
++      isOnline: false,
++    );
++  }
++
++  void _notify() {
++    if (!_disposed) notifyListeners();
++  }
++
++  @override
++  void dispose() {
++    _disposed = true;
++    _sub?.cancel();
++    if (isOnline) {
++      // Best effort: tell the backend the driver is no longer reachable.
++      unawaited(_pushOffline());
++    }
++    super.dispose();
++  }
++}
+diff --git a/lib/feats/driver/pages/driver_deliveries_page.dart b/lib/feats/driver/pages/driver_deliveries_page.dart
+index 18a53bb..eb5e5b2 100644
+--- a/lib/feats/driver/pages/driver_deliveries_page.dart
++++ b/lib/feats/driver/pages/driver_deliveries_page.dart
+@@ -1,5 +1,4 @@
+ import 'package:flutter/material.dart';
+-import 'package:flutter/services.dart';
+ import 'package:arab_ora_app/core/const/app_text_styles.dart';
+ import 'package:arab_ora_app/core/di/injection.dart';
+ import 'package:arab_ora_app/core/errors/failure.dart';
+@@ -8,13 +7,12 @@ import 'package:arab_ora_app/core/localization/app_strings.dart';
+ import 'package:arab_ora_app/core/theme/app_palette.dart';
+ import 'package:arab_ora_app/core/utils/responsive_extension.dart';
+ import 'package:arab_ora_app/core/widgets/app_button.dart';
+-import 'package:arab_ora_app/core/widgets/app_snackbar.dart';
+-import 'package:arab_ora_app/core/widgets/app_text_field.dart';
++
+ import '../../home/shell/home_colors.dart';
+ import '../../orders/data/models/order_model.dart';
+-import '../../orders/data/repo/orders_repo.dart';
+ import '../data/models/driver_models.dart';
+ import '../data/repo/driver_repo.dart';
++import '../widgets/delivery_actions.dart';
+ 
+ class DriverDeliveriesPage extends StatefulWidget {
+   const DriverDeliveriesPage({super.key});
+@@ -58,71 +56,11 @@ class _DriverDeliveriesPageState extends State<DriverDeliveriesPage> {
+   }
+ 
+   Future<void> _startDelivery(OrderModel order) async {
+-    final res = await getIt<OrdersRepo>().updateOrderStatus(
+-      order.lookupId,
+-      status: 'out_for_delivery',
+-    );
+-    if (!mounted) return;
+-    final strings = AppStrings.of(context);
+-    res.fold(
+-      (f) => AppSnackBar.show(
+-        context,
+-        type: FailureMessage.snackType(f),
+-        title: FailureMessage.title(strings, f),
+-        message: FailureMessage.message(strings, f),
+-      ),
+-      (_) {
+-        AppSnackBar.success(
+-          context,
+-          order.orderNumber,
+-          OrderModel.localizedStatus('out_for_delivery', strings.isArabic),
+-        );
+-        _load();
+-      },
+-    );
++    if (await DeliveryActions.startDelivery(context, order)) _load();
+   }
+ 
+   Future<void> _verifyOtp(OrderModel order) async {
+-    final otpCtrl = TextEditingController();
+-    final strings = AppStrings.of(context);
+-    final code = await showDialog<String>(
+-      context: context,
+-      builder: (ctx) => AlertDialog(
+-        title: Text('${strings.verifyDoorstepOtp} • ${order.orderNumber}'),
+-        content: AppTextField(
+-          controller: otpCtrl,
+-          hint: '4-digit OTP',
+-          keyboardType: TextInputType.number,
+-          maxLength: 6,
+-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+-        ),
+-        actions: [
+-          TextButton(
+-            onPressed: () => Navigator.pop(ctx),
+-            child: Text(strings.isArabic ? 'إلغاء' : 'Cancel'),
+-          ),
+-          TextButton(
+-            onPressed: () => Navigator.pop(ctx, otpCtrl.text.trim()),
+-            child: Text(strings.verifyCodeButton),
+-          ),
+-        ],
+-      ),
+-    );
+-    if (code == null || code.isEmpty || !mounted) return;
+-    final res = await getIt<OrdersRepo>().verifyOrderOtp(order.lookupId, code);
+-    if (!mounted) return;
+-    res.fold(
+-      (f) => AppSnackBar.show(
+-        context,
+-        type: FailureMessage.snackType(f),
+-        title: FailureMessage.title(strings, f),
+-        message: FailureMessage.message(strings, f),
+-      ),
+-      (msg) {
+-        AppSnackBar.success(context, order.orderNumber, msg);
+-        _load();
+-      },
+-    );
++    if (await DeliveryActions.verifyOtp(context, order)) _load();
+   }
+ 
+   @override
+@@ -148,9 +86,8 @@ class _DriverDeliveriesPageState extends State<DriverDeliveriesPage> {
+                   children: [
+                     Text(
+                       strings.navDeliveries,
+-                      style: AppTextStyles.authTitle(
+-                        context,
+-                      ).copyWith(fontSize: 26.sp),
++                      style: AppTextStyles.authTitle(context)
++                          .copyWith(fontSize: 26.sp),
+                     ),
+                     if (_metrics != null)
+                       Row(
+@@ -233,9 +170,8 @@ class _DriverDeliveriesPageState extends State<DriverDeliveriesPage> {
+                             children: [
+                               Text(
+                                 '${d.orderNumber} • ${d.packageId ?? ''}',
+-                                style: AppTextStyles.cardTitle(
+-                                  context,
+-                                ).copyWith(fontSize: 15.sp),
++                                style: AppTextStyles.cardTitle(context)
++                                    .copyWith(fontSize: 15.sp),
+                               ),
+                               Text(
+                                 OrderModel.localizedStatus(
+@@ -262,9 +198,8 @@ class _DriverDeliveriesPageState extends State<DriverDeliveriesPage> {
+                             children: [
+                               Text(
+                                 '${strings.priceLabel(d.totalAmount)} (${d.paymentMethod.toUpperCase()})',
+-                                style: AppTextStyles.fieldLabel(
+-                                  context,
+-                                ).copyWith(color: palette.brand),
++                                style: AppTextStyles.fieldLabel(context)
++                                    .copyWith(color: palette.brand),
+                               ),
+                               if (!isDelivered)
+                                 SizedBox(
+@@ -282,9 +217,8 @@ class _DriverDeliveriesPageState extends State<DriverDeliveriesPage> {
+                                         ? palette.brand
+                                         : palette.accent,
+                                     foregroundColor: palette.onPrimary,
+-                                    textStyle: AppTextStyles.caption(
+-                                      context,
+-                                    ).copyWith(fontWeight: FontWeight.w700),
++                                    textStyle: AppTextStyles.caption(context)
++                                        .copyWith(fontWeight: FontWeight.w700),
+                                   ),
+                                 ),
+                             ],
+@@ -334,9 +268,8 @@ class _StatChip extends StatelessWidget {
+               value,
+               maxLines: 1,
+               overflow: TextOverflow.ellipsis,
+-              style: AppTextStyles.fieldLabel(
+-                context,
+-              ).copyWith(color: palette.brand),
++              style: AppTextStyles.fieldLabel(context)
++                  .copyWith(color: palette.brand),
+             ),
+           ],
+         ),
+diff --git a/lib/feats/driver/pages/driver_map_page.dart b/lib/feats/driver/pages/driver_map_page.dart
+index dd97a37..f04f128 100644
+--- a/lib/feats/driver/pages/driver_map_page.dart
++++ b/lib/feats/driver/pages/driver_map_page.dart
+@@ -1,17 +1,32 @@
+ import 'package:flutter/material.dart';
++import 'package:flutter_map/flutter_map.dart';
++import 'package:latlong2/latlong.dart';
+ import 'package:solar_icons/solar_icons.dart';
+ import 'package:arab_ora_app/core/const/app_text_styles.dart';
+ import 'package:arab_ora_app/core/di/injection.dart';
++import 'package:arab_ora_app/core/errors/failure.dart';
+ import 'package:arab_ora_app/core/errors/failure_message.dart';
+ import 'package:arab_ora_app/core/localization/app_strings.dart';
+ import 'package:arab_ora_app/core/theme/app_palette.dart';
+ import 'package:arab_ora_app/core/utils/responsive_extension.dart';
+ import 'package:arab_ora_app/core/widgets/app_button.dart';
+ import 'package:arab_ora_app/core/widgets/app_snackbar.dart';
+-import 'package:arab_ora_app/core/widgets/app_text_field.dart';
++
+ import '../../home/shell/home_colors.dart';
++import '../../map/data/egypt_geo.dart';
++import '../../map/data/location_service.dart';
++import '../../map/data/route_service.dart';
++import '../../map/widgets/aura_map.dart';
++import '../../map/widgets/map_chrome.dart';
++import '../../map/widgets/map_markers.dart';
++import '../../orders/data/models/order_model.dart';
++import '../data/logic/driver_tracking_controller.dart';
+ import '../data/repo/driver_repo.dart';
++import '../widgets/delivery_actions.dart';
+ 
++/// Uber-style live map for couriers: own GPS position (pushed to the API while
++/// online), the active deliveries as drop-off pins and a route to the selected
++/// one with ETA and distance.
+ class DriverMapPage extends StatefulWidget {
+   const DriverMapPage({super.key});
+ 
+@@ -19,156 +34,548 @@ class DriverMapPage extends StatefulWidget {
+   State<DriverMapPage> createState() => _DriverMapPageState();
+ }
+ 
+-class _DriverMapPageState extends State<DriverMapPage> {
+-  final _lat = TextEditingController(text: '30.0074');
+-  final _lng = TextEditingController(text: '30.9733');
+-  bool _isOnline = true;
+-  bool _saving = false;
+-
+-  static const _presets = [
+-    (
+-      nameAr: '6 أكتوبر - الحصري',
+-      nameEn: '6th October',
+-      lat: 29.9723,
+-      lng: 30.9412,
+-    ),
+-    (nameAr: 'الشيخ زايد', nameEn: 'Sheikh Zayed', lat: 30.0074, lng: 30.9733),
+-    (
+-      nameAr: 'شبين الكوم - المنوفية',
+-      nameEn: 'Shebin El-Kom',
+-      lat: 30.5611,
+-      lng: 31.0125,
+-    ),
+-  ];
++class _DriverMapPageState extends State<DriverMapPage>
++    with WidgetsBindingObserver {
++  static const double _rerouteMeters = 150;
++
++  late final DriverTrackingController _tracking = DriverTrackingController(
++    repo: getIt<DriverRepo>(),
++  );
++  final MapController _map = MapController();
++  final RouteService _routes = getIt<RouteService>();
++
++  bool _mapReady = false;
++  bool _centeredOnDriver = false;
++  bool _loading = true;
++  bool _acting = false;
++  bool _syncWarned = false;
++  Failure? _failure;
++
++  List<OrderModel> _deliveries = const [];
++  final Map<String, LatLng> _destinations = {};
++  String? _selectedId;
++
++  RouteInfo? _route;
++  LatLng? _routeFrom;
++  String? _routeFor;
++  bool _routing = false;
++
++  OrderModel? get _selected {
++    for (final d in _deliveries) {
++      if (d.lookupId == _selectedId) return d;
++    }
++    return _deliveries.isEmpty ? null : _deliveries.first;
++  }
++
++  LatLng? get _selectedDestination {
++    final s = _selected;
++    return s == null ? null : _destinations[s.lookupId];
++  }
++
++  @override
++  void initState() {
++    super.initState();
++    WidgetsBinding.instance.addObserver(this);
++    _tracking.addListener(_onTracking);
++    _tracking.initLocation();
++    _loadDeliveries();
++  }
+ 
+   @override
+   void dispose() {
+-    _lat.dispose();
+-    _lng.dispose();
++    WidgetsBinding.instance.removeObserver(this);
++    _tracking
++      ..removeListener(_onTracking)
++      ..dispose();
++    _map.dispose();
+     super.dispose();
+   }
+ 
+-  Future<void> _updateGps() async {
+-    final lat = double.tryParse(_lat.text.trim()) ?? 30.0074;
+-    final lng = double.tryParse(_lng.text.trim()) ?? 30.9733;
+-    setState(() => _saving = true);
+-    final res = await getIt<DriverRepo>().updateLocation(
+-      lat: lat,
+-      lng: lng,
+-      isOnline: _isOnline,
+-    );
++  @override
++  void didChangeAppLifecycleState(AppLifecycleState state) {
++    // Coming back from the system settings screen: re-check without prompting.
++    if (state == AppLifecycleState.resumed &&
++        _tracking.access != LocationAccess.granted) {
++      _tracking.initLocation(request: false);
++    }
++  }
++
++  void _onTracking() {
+     if (!mounted) return;
+-    setState(() => _saving = false);
+-    final strings = AppStrings.of(context);
+-    res.fold(
+-      (f) => AppSnackBar.show(
++    final here = _tracking.position;
++
++    if (here != null && _mapReady && !_centeredOnDriver) {
++      _centeredOnDriver = true;
++      _map.move(here, 15);
++    }
++
++    if (_tracking.lastSyncFailed && !_syncWarned) {
++      _syncWarned = true;
++      final strings = AppStrings.of(context);
++      AppSnackBar.show(
+         context,
+-        type: FailureMessage.snackType(f),
+-        title: FailureMessage.title(strings, f),
+-        message: FailureMessage.message(strings, f),
++        type: SnackType.warning,
++        title: strings.liveTracking,
++        message: strings.locationSyncFailed,
++      );
++    } else if (!_tracking.lastSyncFailed) {
++      _syncWarned = false;
++    }
++
++    setState(() {});
++    _refreshRoute();
++  }
++
++  Future<void> _loadDeliveries() async {
++    setState(() {
++      _loading = true;
++      _failure = null;
++    });
++    final res = await getIt<DriverRepo>().getDeliveries();
++    if (!mounted) return;
++    res.fold(
++      (f) => setState(() {
++        _loading = false;
++        _failure = f;
++      }),
++      (list) {
++        final active = list
++            .where((o) => o.status != 'delivered' && o.status != 'returned')
++            .toList();
++        _destinations.clear();
++        for (final o in active) {
++          final point =
++              o.destinationLocation ??
++              EgyptGeo.spread(
++                seed: '${o.lookupId}|${o.address}',
++                governorate: o.governorate,
++                city: o.city,
++              );
++          if (point != null) _destinations[o.lookupId] = point;
++        }
++        setState(() {
++          _loading = false;
++          _deliveries = active;
++          if (_selectedId == null ||
++              !active.any((o) => o.lookupId == _selectedId)) {
++            _selectedId = active.isEmpty ? null : active.first.lookupId;
++          }
++          _route = null;
++          _routeFor = null;
++        });
++        _refreshRoute(fit: true);
++      },
++    );
++  }
++
++  Future<void> _refreshRoute({bool fit = false}) async {
++    final from = _tracking.position;
++    final selected = _selected;
++    final to = _selectedDestination;
++    if (from == null || selected == null || to == null || _routing) return;
++
++    final sameTarget = _routeFor == selected.lookupId;
++    final prev = _routeFrom;
++    final moved = prev == null
++        ? double.infinity
++        : const Distance().as(LengthUnit.Meter, prev, from);
++    if (sameTarget && _route != null && moved < _rerouteMeters && !fit) return;
++
++    _routing = true;
++    final route = await _routes.route(from, to);
++    _routing = false;
++    if (!mounted) return;
++    setState(() {
++      _route = route;
++      _routeFrom = from;
++      _routeFor = selected.lookupId;
++    });
++    if (fit || !sameTarget) _fitRoute();
++  }
++
++  void _fitRoute() {
++    if (!_mapReady) return;
++    final points = <LatLng>[
++      ...?_route?.points,
++      ?_tracking.position,
++      ?_selectedDestination,
++    ];
++    if (points.length < 2) {
++      final only = points.isEmpty ? null : points.first;
++      if (only != null) _map.move(only, 14);
++      return;
++    }
++    _map.fitCamera(
++      CameraFit.bounds(
++        bounds: LatLngBounds.fromPoints(points),
++        padding: EdgeInsets.fromLTRB(48.w, 120.h, 48.w, 300.h),
++        maxZoom: 16,
+       ),
+-      (msg) => AppSnackBar.success(context, strings.updateGpsLocation, msg),
+     );
+   }
+ 
++  void _select(OrderModel order) {
++    if (order.lookupId == _selectedId) return;
++    setState(() {
++      _selectedId = order.lookupId;
++      _route = null;
++      _routeFor = null;
++    });
++    final to = _destinations[order.lookupId];
++    if (_tracking.position == null && to != null && _mapReady) {
++      _map.move(to, 14);
++    }
++    _refreshRoute(fit: true);
++  }
++
++  void _recenter() {
++    final here = _tracking.position;
++    if (here == null) {
++      _tracking.initLocation();
++      return;
++    }
++    _map.move(here, 16);
++  }
++
++  Future<void> _toggleOnline(bool online) async {
++    if (online) {
++      await _tracking.goOnline();
++    } else {
++      await _tracking.goOffline();
++    }
++  }
++
++  Future<void> _runAction(Future<bool> Function() action) async {
++    if (_acting) return;
++    setState(() => _acting = true);
++    final ok = await action();
++    if (!mounted) return;
++    setState(() => _acting = false);
++    if (ok) _loadDeliveries();
++  }
++
+   @override
+   Widget build(BuildContext context) {
+     final palette = context.colors;
+     final strings = AppStrings.of(context);
++    final here = _tracking.position;
++    final initialCenter =
++        here ?? _selectedDestination ?? EgyptGeo.defaultCenter;
+ 
+-    return SafeArea(
+-      bottom: false,
+-      child: SingleChildScrollView(
+-        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 24.h),
+-        child: Column(
+-          crossAxisAlignment: CrossAxisAlignment.start,
+-          spacing: 16.h,
++    return Stack(
++      fit: StackFit.expand,
++      children: [
++        AuraMap(
++          controller: _map,
++          initialCenter: initialCenter,
++          initialZoom: here == null ? 11 : 15,
++          onMapReady: () {
++            _mapReady = true;
++            final p = _tracking.position;
++            if (p != null && !_centeredOnDriver) {
++              _centeredOnDriver = true;
++              _map.move(p, 15);
++            }
++          },
++          layers: [
++            AuraRouteLayer(
++              points: _route?.points ?? const [],
++              color: palette.brand,
++              approximate: _route?.isApproximate ?? false,
++            ),
++            MarkerLayer(markers: _markers(palette)),
++          ],
++        ),
++        Positioned(
++          top: 0,
++          left: 0,
++          right: 0,
++          child: SafeArea(
++            bottom: false,
++            child: Padding(
++              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
++              child: Column(
++                crossAxisAlignment: CrossAxisAlignment.start,
++                spacing: 10.h,
++                children: [
++                  MapStatusPill(
++                    label: _tracking.isOnline
++                        ? strings.youAreOnline
++                        : strings.youAreOffline,
++                    active: _tracking.isOnline,
++                    trailing: Switch(
++                      value: _tracking.isOnline,
++                      onChanged: _tracking.busy ? null : _toggleOnline,
++                    ),
++                  ),
++                  if (_tracking.accessChecked &&
++                      _tracking.access != LocationAccess.granted)
++                    LocationAccessBanner(
++                      access: _tracking.access,
++                      onRetry: _tracking.initLocation,
++                      onOpenSettings: () {
++                        final service = const LocationService();
++                        _tracking.access == LocationAccess.serviceDisabled
++                            ? service.openLocationSettings()
++                            : service.openAppSettings();
++                      },
++                    ),
++                ],
++              ),
++            ),
++          ),
++        ),
++        Positioned(
++          left: 0,
++          right: 0,
++          bottom: 0,
++          child: Column(
++            mainAxisSize: MainAxisSize.min,
++            crossAxisAlignment: CrossAxisAlignment.end,
++            children: [
++              Padding(
++                padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
++                child: MapRoundButton(
++                  icon: SolarIconsOutline.mapPoint,
++                  tooltip: strings.recenter,
++                  onTap: _recenter,
++                ),
++              ),
++              MapBottomPanel(child: _panel(context, palette, strings)),
++            ],
++          ),
++        ),
++      ],
++    );
++  }
++
++  List<Marker> _markers(AppPalette palette) {
++    final markers = <Marker>[];
++    final selected = _selected;
++    for (final order in _deliveries) {
++      final point = _destinations[order.lookupId];
++      if (point == null) continue;
++      final isSelected = order.lookupId == selected?.lookupId;
++      markers.add(
++        Marker(
++          point: point,
++          width: 120,
++          height: isSelected ? 76 : 30,
++          alignment: isSelected ? Alignment.topCenter : Alignment.center,
++          child: GestureDetector(
++            behavior: HitTestBehavior.opaque,
++            onTap: () => _select(order),
++            child: DestinationPin(
++              label: order.orderNumber,
++              selected: isSelected,
++              color: isSelected ? palette.brand : palette.textSecondary,
++            ),
++          ),
++        ),
++      );
++    }
++    final here = _tracking.position;
++    if (here != null) {
++      markers.add(
++        Marker(
++          point: here,
++          width: 64,
++          height: 64,
++          child: LiveLocationMarker(headingDegrees: _tracking.heading),
++        ),
++      );
++    }
++    return markers;
++  }
++
++  Widget _panel(BuildContext context, AppPalette palette, AppStrings strings) {
++    if (_loading) {
++      return Padding(
++        padding: EdgeInsets.symmetric(vertical: 28.h),
++        child: Center(child: CircularProgressIndicator(color: palette.brand)),
++      );
++    }
++
++    if (_failure != null) {
++      return Column(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        spacing: 12.h,
++        children: [
++          Text(
++            FailureMessage.message(strings, _failure!),
++            style: AppTextStyles.cardDescription(context),
++          ),
++          AppButton(
++            label: strings.retry,
++            onPressed: _loadDeliveries,
++            height: 46.h,
++            radius: 14.r,
++          ),
++        ],
++      );
++    }
++
++    final order = _selected;
++    if (order == null) {
++      return Padding(
++        padding: EdgeInsets.symmetric(vertical: 18.h),
++        child: Row(
++          spacing: 14.w,
+           children: [
+-            Text(
+-              strings.navMap,
+-              style: AppTextStyles.authTitle(context).copyWith(fontSize: 26.sp),
++            Icon(
++              SolarIconsOutline.delivery,
++              size: 32.r,
++              color: palette.textSecondary,
++            ),
++            Expanded(
++              child: Text(
++                strings.noActiveDeliveries,
++                style: AppTextStyles.fieldLabel(context),
++              ),
++            ),
++            IconButton(
++              onPressed: _loadDeliveries,
++              icon: Icon(SolarIconsOutline.mapPoint, color: palette.brand),
++            ),
++          ],
++        ),
++      );
++    }
++
++    final route = _route;
++    final canStart = order.status == 'collected_in_hub';
++    final approximate =
++        order.destinationLocation == null &&
++        _destinations.containsKey(order.lookupId);
++
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.start,
++      spacing: 12.h,
++      children: [
++        Row(
++          crossAxisAlignment: CrossAxisAlignment.end,
++          children: [
++            Expanded(
++              child: Text(
++                route == null
++                    ? '--'
++                    : '${strings.etaMinutes(route.etaMinutes)} • '
++                          '${strings.distanceKm(route.distanceKm)}',
++                style: AppTextStyles.authTitle(context)
++                    .copyWith(fontSize: 24.sp),
++              ),
+             ),
+             Container(
+-              padding: EdgeInsets.all(16.r),
++              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+               decoration: BoxDecoration(
+-                color: palette.card,
+-                borderRadius: BorderRadius.circular(18.r),
+-                border: Border.all(color: palette.border),
++                color: palette.brand.withValues(alpha: 0.12),
++                borderRadius: BorderRadius.circular(10.r),
+               ),
+-              child: Row(
+-                children: [
+-                  Icon(
+-                    SolarIconsBold.mapPointWave,
+-                    color: _isOnline ? palette.accent : palette.textSecondary,
+-                    size: 28.r,
+-                  ),
+-                  SizedBox(width: 12.w),
+-                  Expanded(
++              child: Text(
++                OrderModel.localizedStatus(order.status, strings.isArabic),
++                style: AppTextStyles.caption(
++                  context,
++                ).copyWith(color: palette.brand, fontWeight: FontWeight.w700),
++              ),
++            ),
++          ],
++        ),
++        if (route?.isApproximate ?? false)
++          Text(strings.routeUnavailable, style: AppTextStyles.caption(context)),
++        if (_deliveries.length > 1)
++          SizedBox(
++            height: 36.h,
++            child: ListView.separated(
++              scrollDirection: Axis.horizontal,
++              itemCount: _deliveries.length,
++              separatorBuilder: (_, _) => SizedBox(width: 8.w),
++              itemBuilder: (context, i) {
++                final d = _deliveries[i];
++                final on = d.lookupId == order.lookupId;
++                return GestureDetector(
++                  onTap: () => _select(d),
++                  child: AnimatedContainer(
++                    duration: const Duration(milliseconds: 200),
++                    padding: EdgeInsets.symmetric(horizontal: 12.w),
++                    alignment: Alignment.center,
++                    decoration: BoxDecoration(
++                      color: on ? palette.brand : palette.fieldFill,
++                      borderRadius: BorderRadius.circular(18.r),
++                      border: Border.all(
++                        color: on ? palette.brand : palette.border,
++                      ),
++                    ),
+                     child: Text(
+-                      _isOnline ? strings.driverOnline : strings.driverOffline,
+-                      style: AppTextStyles.fieldLabel(context),
++                      d.orderNumber,
++                      style: AppTextStyles.caption(context).copyWith(
++                        fontWeight: FontWeight.w700,
++                        color: on ? palette.onBrand : palette.text,
++                      ),
+                     ),
+                   ),
+-                  Switch(
+-                    value: _isOnline,
+-                    onChanged: (v) {
+-                      setState(() => _isOnline = v);
+-                      _updateGps();
+-                    },
+-                  ),
+-                ],
++                );
++              },
++            ),
++          ),
++        Row(
++          crossAxisAlignment: CrossAxisAlignment.start,
++          spacing: 12.w,
++          children: [
++            Container(
++              width: 38.r,
++              height: 38.r,
++              decoration: BoxDecoration(
++                color: palette.brand.withValues(alpha: 0.12),
++                borderRadius: BorderRadius.circular(12.r),
++              ),
++              child: Icon(
++                SolarIconsBold.mapPointWave,
++                color: palette.brand,
++                size: 20.r,
+               ),
+             ),
+-            Wrap(
+-              spacing: 8.w,
+-              runSpacing: 8.h,
+-              children: [
+-                for (final p in _presets)
+-                  ActionChip(
+-                    avatar: const Icon(SolarIconsOutline.mapPoint, size: 16),
+-                    label: Text(strings.isArabic ? p.nameAr : p.nameEn),
+-                    onPressed: () {
+-                      _lat.text = p.lat.toString();
+-                      _lng.text = p.lng.toString();
+-                      _updateGps();
+-                    },
++            Expanded(
++              child: Column(
++                crossAxisAlignment: CrossAxisAlignment.start,
++                spacing: 2.h,
++                children: [
++                  Text(
++                    '${order.customerName} • ${order.customerPhone}',
++                    maxLines: 1,
++                    overflow: TextOverflow.ellipsis,
++                    style: AppTextStyles.fieldLabel(context),
+                   ),
+-              ],
+-            ),
+-            Row(
+-              spacing: 12.w,
+-              children: [
+-                Expanded(
+-                  child: AppTextField(
+-                    controller: _lat,
+-                    hint: 'Latitude',
+-                    keyboardType: const TextInputType.numberWithOptions(
+-                      decimal: true,
+-                    ),
++                  Text(
++                    '${order.governorate} - ${order.city}\n${order.address}',
++                    maxLines: 2,
++                    overflow: TextOverflow.ellipsis,
++                    style: AppTextStyles.cardDescription(context),
+                   ),
+-                ),
+-                Expanded(
+-                  child: AppTextField(
+-                    controller: _lng,
+-                    hint: 'Longitude',
+-                    keyboardType: const TextInputType.numberWithOptions(
+-                      decimal: true,
++                  if (approximate)
++                    Text(
++                      strings.approxLocation,
++                      style: AppTextStyles.caption(context)
++                          .copyWith(color: palette.textSecondary),
+                     ),
+-                  ),
+-                ),
+-              ],
+-            ),
+-            AppButton(
+-              label: strings.updateGpsLocation,
+-              isLoading: _saving,
+-              onPressed: _updateGps,
+-              height: 52.h,
+-              backgroundColor: palette.brand,
+-              foregroundColor: palette.onBrand,
++                ],
++              ),
+             ),
+           ],
+         ),
+-      ),
++        AppButton(
++          label: canStart ? strings.startDelivery : strings.verifyDoorstepOtp,
++          isLoading: _acting,
++          onPressed: () => _runAction(
++            () => canStart
++                ? DeliveryActions.startDelivery(context, order)
++                : DeliveryActions.verifyOtp(context, order),
++          ),
++          height: 54.h,
++          radius: 16.r,
++          backgroundColor: canStart ? palette.brand : palette.accent,
++          foregroundColor: canStart ? palette.onBrand : palette.onPrimary,
++        ),
++      ],
+     );
+   }
+ }
+diff --git a/lib/feats/driver/widgets/delivery_actions.dart b/lib/feats/driver/widgets/delivery_actions.dart
+new file mode 100644
+index 0000000..4885efe
+--- /dev/null
++++ b/lib/feats/driver/widgets/delivery_actions.dart
+@@ -0,0 +1,98 @@
++import 'package:flutter/material.dart';
++import 'package:flutter/services.dart';
++import 'package:arab_ora_app/core/di/injection.dart';
++import 'package:arab_ora_app/core/errors/failure_message.dart';
++import 'package:arab_ora_app/core/localization/app_strings.dart';
++import 'package:arab_ora_app/core/widgets/app_snackbar.dart';
++import 'package:arab_ora_app/core/widgets/app_text_field.dart';
++
++import '../../orders/data/models/order_model.dart';
++import '../../orders/data/repo/orders_repo.dart';
++
++/// Order actions a driver can take, shared by the deliveries list and the
++/// live map so both behave identically.
++class DeliveryActions {
++  DeliveryActions._();
++
++  /// `PUT /orders/{id}/status` -> `out_for_delivery`. Returns true on success.
++  static Future<bool> startDelivery(
++    BuildContext context,
++    OrderModel order,
++  ) async {
++    final strings = AppStrings.of(context);
++    final res = await getIt<OrdersRepo>().updateOrderStatus(
++      order.lookupId,
++      status: 'out_for_delivery',
++    );
++    if (!context.mounted) return false;
++    return res.fold(
++      (f) {
++        AppSnackBar.show(
++          context,
++          type: FailureMessage.snackType(f),
++          title: FailureMessage.title(strings, f),
++          message: FailureMessage.message(strings, f),
++        );
++        return false;
++      },
++      (_) {
++        AppSnackBar.success(
++          context,
++          order.orderNumber,
++          OrderModel.localizedStatus('out_for_delivery', strings.isArabic),
++        );
++        return true;
++      },
++    );
++  }
++
++  /// Asks for the customer's doorstep OTP and calls
++  /// `POST /orders/{id}/verify-otp`. Returns true when delivery was confirmed.
++  static Future<bool> verifyOtp(BuildContext context, OrderModel order) async {
++    final strings = AppStrings.of(context);
++    final otpCtrl = TextEditingController();
++    final code = await showDialog<String>(
++      context: context,
++      builder: (ctx) => AlertDialog(
++        title: Text('${strings.verifyDoorstepOtp} • ${order.orderNumber}'),
++        content: AppTextField(
++          controller: otpCtrl,
++          hint: '4-digit OTP',
++          keyboardType: TextInputType.number,
++          maxLength: 6,
++          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
++        ),
++        actions: [
++          TextButton(
++            onPressed: () => Navigator.pop(ctx),
++            child: Text(strings.cancel),
++          ),
++          TextButton(
++            onPressed: () => Navigator.pop(ctx, otpCtrl.text.trim()),
++            child: Text(strings.verifyCodeButton),
++          ),
++        ],
++      ),
++    );
++    otpCtrl.dispose();
++    if (code == null || code.isEmpty || !context.mounted) return false;
++
++    final res = await getIt<OrdersRepo>().verifyOrderOtp(order.lookupId, code);
++    if (!context.mounted) return false;
++    return res.fold(
++      (f) {
++        AppSnackBar.show(
++          context,
++          type: FailureMessage.snackType(f),
++          title: FailureMessage.title(strings, f),
++          message: FailureMessage.message(strings, f),
++        );
++        return false;
++      },
++      (msg) {
++        AppSnackBar.success(context, order.orderNumber, msg);
++        return true;
++      },
++    );
++  }
++}
+diff --git a/lib/feats/home/shell/role_tabs.dart b/lib/feats/home/shell/role_tabs.dart
+index d6eacd8..b029164 100644
+--- a/lib/feats/home/shell/role_tabs.dart
++++ b/lib/feats/home/shell/role_tabs.dart
+@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
+ import 'package:solar_icons/solar_icons.dart';
+ import 'package:arab_ora_app/core/localization/app_strings.dart';
+ import 'package:arab_ora_app/core/network/api_endpoints.dart';
++
+ import '../../admin/pages/admin_management_page.dart';
+ import '../../admin/pages/admin_overview_page.dart';
+ import '../../admin/pages/admin_users_page.dart';
+ import '../../cart/cart_page.dart';
+ import '../../collector/pages/collector_hubs_page.dart';
++import '../../collector/pages/collector_map_page.dart';
+ import '../../collector/pages/collector_orders_page.dart';
+ import '../../driver/pages/driver_deliveries_page.dart';
+ import '../../driver/pages/driver_map_page.dart';
+@@ -96,6 +98,12 @@ class RoleTabs {
+       (s) => s.navConsolidate,
+       page: (_) => const CollectorOrdersPage(),
+     ),
++    _tab(
++      SolarIconsOutline.map,
++      SolarIconsBold.map,
++      (s) => s.navMap,
++      page: (_) => const CollectorMapPage(),
++    ),
+     _profile(),
+   ];
+ 
+diff --git a/lib/feats/map/data/egypt_geo.dart b/lib/feats/map/data/egypt_geo.dart
+new file mode 100644
+index 0000000..90b1c3b
+--- /dev/null
++++ b/lib/feats/map/data/egypt_geo.dart
+@@ -0,0 +1,169 @@
++import 'package:latlong2/latlong.dart';
++
++/// Offline lookup of approximate coordinates for Egyptian governorates and
++/// popular cities.
++///
++/// The orders API only returns a postal-style address (governorate / city /
++/// street) and no coordinates, so destinations on the maps are placed at the
++/// city centre with a tiny deterministic offset per order. They are
++/// **approximate** and the UI says so.
++class EgyptGeo {
++  EgyptGeo._();
++
++  static const LatLng defaultCenter = LatLng(30.0444, 31.2357);
++
++  static const Map<String, LatLng> _cities = {
++    // Greater Cairo / Giza
++    '6 اكتوبر': LatLng(29.9723, 30.9412),
++    'السادس من اكتوبر': LatLng(29.9723, 30.9412),
++    '6th october': LatLng(29.9723, 30.9412),
++    'الشيخ زايد': LatLng(30.0074, 30.9733),
++    'sheikh zayed': LatLng(30.0074, 30.9733),
++    'الحصري': LatLng(29.9723, 30.9412),
++    'مدينه نصر': LatLng(30.0561, 31.3300),
++    'nasr city': LatLng(30.0561, 31.3300),
++    'التجمع': LatLng(30.0074, 31.4913),
++    'new cairo': LatLng(30.0074, 31.4913),
++    'المعادي': LatLng(29.9602, 31.2569),
++    'maadi': LatLng(29.9602, 31.2569),
++    'الهرم': LatLng(29.9871, 31.2118),
++    'المهندسين': LatLng(30.0561, 31.2000),
++    'الدقي': LatLng(30.0384, 31.2120),
++    'مصر الجديده': LatLng(30.0875, 31.3225),
++    'heliopolis': LatLng(30.0875, 31.3225),
++    'العبور': LatLng(30.2000, 31.4700),
++    'العاشر من رمضان': LatLng(30.2926, 31.7415),
++    'الشروق': LatLng(30.1200, 31.6100),
++    'بدر': LatLng(30.1400, 31.7300),
++    // Delta & others commonly used in the sample data
++    'شبين الكوم': LatLng(30.5611, 31.0125),
++    'shebin el kom': LatLng(30.5611, 31.0125),
++    'بنها': LatLng(30.4660, 31.1848),
++    'طنطا': LatLng(30.7865, 31.0004),
++    'المنصوره': LatLng(31.0409, 31.3785),
++    'الزقازيق': LatLng(30.5877, 31.5020),
++    'دمنهور': LatLng(31.0341, 30.4682),
++    'الغردقه': LatLng(27.2579, 33.8116),
++    'شرم الشيخ': LatLng(27.9158, 34.3300),
++    'العين السخنه': LatLng(29.6000, 32.3200),
++  };
++
++  static const Map<String, LatLng> _governorates = {
++    'القاهره': LatLng(30.0444, 31.2357),
++    'cairo': LatLng(30.0444, 31.2357),
++    'الجيزه': LatLng(30.0131, 31.2089),
++    'giza': LatLng(30.0131, 31.2089),
++    'الاسكندريه': LatLng(31.2001, 29.9187),
++    'alexandria': LatLng(31.2001, 29.9187),
++    'القليوبيه': LatLng(30.4660, 31.1848),
++    'qalyubia': LatLng(30.4660, 31.1848),
++    'الدقهليه': LatLng(31.0409, 31.3785),
++    'dakahlia': LatLng(31.0409, 31.3785),
++    'الشرقيه': LatLng(30.5877, 31.5020),
++    'sharqia': LatLng(30.5877, 31.5020),
++    'الغربيه': LatLng(30.7865, 31.0004),
++    'gharbia': LatLng(30.7865, 31.0004),
++    'المنوفيه': LatLng(30.5611, 31.0125),
++    'monufia': LatLng(30.5611, 31.0125),
++    'البحيره': LatLng(31.0341, 30.4682),
++    'beheira': LatLng(31.0341, 30.4682),
++    'كفر الشيخ': LatLng(31.1107, 30.9388),
++    'kafr el sheikh': LatLng(31.1107, 30.9388),
++    'دمياط': LatLng(31.4165, 31.8133),
++    'damietta': LatLng(31.4165, 31.8133),
++    'بورسعيد': LatLng(31.2653, 32.3019),
++    'port said': LatLng(31.2653, 32.3019),
++    'الاسماعيليه': LatLng(30.5965, 32.2715),
++    'ismailia': LatLng(30.5965, 32.2715),
++    'السويس': LatLng(29.9668, 32.5498),
++    'suez': LatLng(29.9668, 32.5498),
++    'شمال سيناء': LatLng(31.1316, 33.7984),
++    'north sinai': LatLng(31.1316, 33.7984),
++    'جنوب سيناء': LatLng(28.2417, 33.6222),
++    'south sinai': LatLng(28.2417, 33.6222),
++    'الفيوم': LatLng(29.3084, 30.8428),
++    'faiyum': LatLng(29.3084, 30.8428),
++    'بني سويف': LatLng(29.0661, 31.0994),
++    'beni suef': LatLng(29.0661, 31.0994),
++    'المنيا': LatLng(28.1099, 30.7503),
++    'minya': LatLng(28.1099, 30.7503),
++    'اسيوط': LatLng(27.1783, 31.1859),
++    'asyut': LatLng(27.1783, 31.1859),
++    'سوهاج': LatLng(26.5591, 31.6948),
++    'sohag': LatLng(26.5591, 31.6948),
++    'قنا': LatLng(26.1551, 32.7160),
++    'qena': LatLng(26.1551, 32.7160),
++    'الاقصر': LatLng(25.6872, 32.6396),
++    'luxor': LatLng(25.6872, 32.6396),
++    'اسوان': LatLng(24.0889, 32.8998),
++    'aswan': LatLng(24.0889, 32.8998),
++    'البحر الاحمر': LatLng(27.2579, 33.8116),
++    'red sea': LatLng(27.2579, 33.8116),
++    'الوادي الجديد': LatLng(25.4390, 30.5586),
++    'new valley': LatLng(25.4390, 30.5586),
++    'مطروح': LatLng(31.3543, 27.2373),
++    'matrouh': LatLng(31.3543, 27.2373),
++  };
++
++  /// Best-effort coordinates for a governorate / city pair. City wins over
++  /// governorate. Returns `null` when neither is recognised.
++  static LatLng? lookup({String? governorate, String? city}) {
++    final cityKey = _normalize(city ?? '');
++    if (cityKey.isNotEmpty) {
++      final exact = _cities[cityKey];
++      if (exact != null) return exact;
++      for (final entry in _cities.entries) {
++        if (cityKey.contains(entry.key)) return entry.value;
++      }
++    }
++    final govKey = _normalize(governorate ?? '');
++    if (govKey.isNotEmpty) {
++      final exact = _governorates[govKey];
++      if (exact != null) return exact;
++      for (final entry in _governorates.entries) {
++        if (govKey.contains(entry.key)) return entry.value;
++      }
++    }
++    return null;
++  }
++
++  /// Same as [lookup] but spreads orders of the same city a little (~±600 m)
++  /// using a stable hash of [seed], so several pins don't stack on one point.
++  static LatLng? spread({
++    required String seed,
++    String? governorate,
++    String? city,
++  }) {
++    final base = lookup(governorate: governorate, city: city);
++    if (base == null) return null;
++    final h = _fnv1a(seed);
++    final dx = ((h & 0xFFFF) / 0xFFFF - 0.5) * 0.012;
++    final dy = (((h >> 16) & 0xFFFF) / 0xFFFF - 0.5) * 0.012;
++    return LatLng(base.latitude + dy, base.longitude + dx);
++  }
++
++  static int _fnv1a(String input) {
++    var hash = 0x811C9DC5;
++    for (final unit in input.codeUnits) {
++      hash ^= unit;
++      hash = (hash * 0x01000193) & 0xFFFFFFFF;
++    }
++    return hash;
++  }
++
++  static String _normalize(String input) {
++    var s = input.trim().toLowerCase();
++    if (s.isEmpty) return s;
++    const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
++    for (var i = 0; i < arabicDigits.length; i++) {
++      s = s.replaceAll(arabicDigits[i], '$i');
++    }
++    s = s
++        .replaceAll(RegExp('[\u064B-\u065F\u0640]'), '')
++        .replaceAll(RegExp('[أإآ]'), 'ا')
++        .replaceAll('ة', 'ه')
++        .replaceAll('ى', 'ي')
++        .replaceAll(RegExp(r'\s+'), ' ');
++    return s;
++  }
++}
+diff --git a/lib/feats/map/data/geo_parse.dart b/lib/feats/map/data/geo_parse.dart
+new file mode 100644
+index 0000000..1af2616
+--- /dev/null
++++ b/lib/feats/map/data/geo_parse.dart
+@@ -0,0 +1,56 @@
++import 'package:latlong2/latlong.dart';
++
++/// Tolerant coordinate parsing for API payloads.
++///
++/// The mobile collection doesn't document coordinate fields, so this accepts
++/// the common shapes: `{lat, lng}`, `{latitude, longitude}`, `{lat, lon}` and
++/// GeoJSON `{coordinates: [lng, lat]}`, either directly on the object or
++/// nested under one of [keys].
++class GeoParse {
++  GeoParse._();
++
++  static LatLng? fromJson(
++    Map<String, dynamic> json, {
++    List<String> keys = const ['location', 'coordinates', 'coords'],
++    bool direct = true,
++  }) {
++    if (direct) {
++      final p = _fromFlat(json);
++      if (p != null) return p;
++    }
++    for (final key in keys) {
++      final raw = json[key];
++      if (raw is Map<String, dynamic>) {
++        final p = _fromFlat(raw);
++        if (p != null) return p;
++      }
++    }
++    return null;
++  }
++
++  static LatLng? _fromFlat(Map<String, dynamic> m) {
++    final lat = _num(m['lat'] ?? m['latitude']);
++    final lng = _num(m['lng'] ?? m['lon'] ?? m['long'] ?? m['longitude']);
++    if (lat != null && lng != null) return _valid(lat, lng);
++
++    final coords = m['coordinates'];
++    if (coords is List && coords.length >= 2) {
++      final x = _num(coords[0]);
++      final y = _num(coords[1]);
++      if (x != null && y != null) return _valid(y, x); // GeoJSON = [lng, lat]
++    }
++    return null;
++  }
++
++  static double? _num(dynamic v) {
++    if (v is num) return v.toDouble();
++    if (v is String) return double.tryParse(v.trim());
++    return null;
++  }
++
++  static LatLng? _valid(double lat, double lng) {
++    if (lat.abs() > 90 || lng.abs() > 180) return null;
++    if (lat == 0 && lng == 0) return null;
++    return LatLng(lat, lng);
++  }
++}
+diff --git a/lib/feats/map/data/location_service.dart b/lib/feats/map/data/location_service.dart
+new file mode 100644
+index 0000000..2779459
+--- /dev/null
++++ b/lib/feats/map/data/location_service.dart
+@@ -0,0 +1,60 @@
++import 'package:geolocator/geolocator.dart';
++import 'package:latlong2/latlong.dart';
++
++enum LocationAccess { granted, serviceDisabled, denied, deniedForever }
++
++/// Thin wrapper around `geolocator` so pages never touch the plugin directly.
++class LocationService {
++  const LocationService();
++
++  /// Checks (and, when [request] is true, asks for) location access.
++  Future<LocationAccess> ensureAccess({bool request = true}) async {
++    if (!await Geolocator.isLocationServiceEnabled()) {
++      return LocationAccess.serviceDisabled;
++    }
++    var permission = await Geolocator.checkPermission();
++    if (permission == LocationPermission.denied && request) {
++      permission = await Geolocator.requestPermission();
++    }
++    if (permission == LocationPermission.deniedForever) {
++      return LocationAccess.deniedForever;
++    }
++    if (permission == LocationPermission.denied ||
++        permission == LocationPermission.unableToDetermine) {
++      return LocationAccess.denied;
++    }
++    return LocationAccess.granted;
++  }
++
++  Future<Position?> current() async {
++    try {
++      return await Geolocator.getCurrentPosition(
++        locationSettings: const LocationSettings(
++          accuracy: LocationAccuracy.high,
++          timeLimit: Duration(seconds: 12),
++        ),
++      );
++    } catch (_) {
++      try {
++        return await Geolocator.getLastKnownPosition();
++      } catch (_) {
++        return null;
++      }
++    }
++  }
++
++  Stream<Position> positions({int distanceFilterMeters = 15}) {
++    return Geolocator.getPositionStream(
++      locationSettings: LocationSettings(
++        accuracy: LocationAccuracy.high,
++        distanceFilter: distanceFilterMeters,
++      ),
++    );
++  }
++
++  Future<bool> openAppSettings() => Geolocator.openAppSettings();
++
++  Future<bool> openLocationSettings() => Geolocator.openLocationSettings();
++
++  static LatLng toLatLng(Position p) => LatLng(p.latitude, p.longitude);
++}
+diff --git a/lib/feats/map/data/route_service.dart b/lib/feats/map/data/route_service.dart
+new file mode 100644
+index 0000000..d2e584b
+--- /dev/null
++++ b/lib/feats/map/data/route_service.dart
+@@ -0,0 +1,105 @@
++import 'package:dio/dio.dart';
++import 'package:latlong2/latlong.dart';
++
++/// A driving route between two points.
++class RouteInfo {
++  const RouteInfo({
++    required this.points,
++    required this.distanceMeters,
++    required this.durationSeconds,
++    this.isApproximate = false,
++  });
++
++  /// Straight-line fallback used when routing is unavailable: distance is the
++  /// great-circle distance and duration assumes ~30 km/h city traffic.
++  factory RouteInfo.straight(LatLng from, LatLng to) {
++    final meters = const Distance().as(LengthUnit.Meter, from, to);
++    return RouteInfo(
++      points: [from, to],
++      distanceMeters: meters,
++      durationSeconds: meters / (30000 / 3600),
++      isApproximate: true,
++    );
++  }
++
++  final List<LatLng> points;
++  final double distanceMeters;
++  final double durationSeconds;
++
++  /// True when this is a straight line instead of a real road route.
++  final bool isApproximate;
++
++  double get distanceKm => distanceMeters / 1000;
++  int get etaMinutes => (durationSeconds / 60).ceil().clamp(1, 24 * 60);
++}
++
++/// Fetches road routes from an OSRM server.
++///
++/// Uses its **own** [Dio] on purpose: the app-wide client attaches the user's
++/// bearer token, which must never be sent to a third party.
++///
++/// The default host is the public OSRM demo server, which is fine for
++/// development but not for production traffic. Point [baseUrl] at your own
++/// OSRM / Valhalla / Mapbox-compatible instance before launch.
++class RouteService {
++  RouteService({Dio? dio, this.baseUrl = defaultBaseUrl})
++    : _dio =
++          dio ??
++          Dio(
++            BaseOptions(
++              connectTimeout: const Duration(seconds: 8),
++              receiveTimeout: const Duration(seconds: 10),
++              responseType: ResponseType.json,
++            ),
++          );
++
++  static const String defaultBaseUrl =
++      'https://router.project-osrm.org/route/v1/driving';
++
++  final Dio _dio;
++  final String baseUrl;
++
++  Future<RouteInfo> route(LatLng from, LatLng to) async {
++    try {
++      final coords =
++          '${from.longitude},${from.latitude};${to.longitude},${to.latitude}';
++      final res = await _dio.get<dynamic>(
++        '$baseUrl/$coords',
++        queryParameters: const {'overview': 'full', 'geometries': 'geojson'},
++      );
++      final root = res.data;
++      if (root is! Map<String, dynamic>) return RouteInfo.straight(from, to);
++      final routes = root['routes'];
++      if (routes is! List || routes.isEmpty) {
++        return RouteInfo.straight(from, to);
++      }
++      final first = routes.first;
++      if (first is! Map<String, dynamic>) return RouteInfo.straight(from, to);
++
++      final geometry = first['geometry'];
++      final rawCoords = geometry is Map<String, dynamic>
++          ? geometry['coordinates']
++          : null;
++      if (rawCoords is! List || rawCoords.length < 2) {
++        return RouteInfo.straight(from, to);
++      }
++      final points = <LatLng>[];
++      for (final c in rawCoords) {
++        if (c is List && c.length >= 2 && c[0] is num && c[1] is num) {
++          points.add(
++            LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble()),
++          );
++        }
++      }
++      if (points.length < 2) return RouteInfo.straight(from, to);
++
++      return RouteInfo(
++        points: points,
++        distanceMeters: ((first['distance'] as num?) ?? 0).toDouble(),
++        durationSeconds: ((first['duration'] as num?) ?? 0).toDouble(),
++      );
++    } catch (_) {
++      return RouteInfo.straight(from, to);
++    }
++  }
++}
+diff --git a/lib/feats/map/widgets/aura_map.dart b/lib/feats/map/widgets/aura_map.dart
+new file mode 100644
+index 0000000..50e9d28
+--- /dev/null
++++ b/lib/feats/map/widgets/aura_map.dart
+@@ -0,0 +1,121 @@
++import 'package:flutter/material.dart';
++import 'package:flutter_map/flutter_map.dart';
++import 'package:latlong2/latlong.dart';
++import 'package:arab_ora_app/core/theme/app_palette.dart';
++
++/// Base map used by the driver and collector screens.
++///
++/// Light mode uses a muted grey basemap (CARTO "Positron") and dark mode the
++/// matching dark one, so routes and pins pop the way they do in ride-hailing
++/// apps. Tiles come from CARTO's free basemap CDN and require the
++/// attribution shown here; for production traffic switch [lightTiles] /
++/// [darkTiles] to your own tile provider.
++class AuraMap extends StatelessWidget {
++  const AuraMap({
++    super.key,
++    required this.controller,
++    required this.initialCenter,
++    this.initialZoom = 13,
++    this.onMapReady,
++    this.onTap,
++    this.layers = const [],
++  });
++
++  static const String lightTiles =
++      'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
++  static const String darkTiles =
++      'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
++
++  final MapController controller;
++  final LatLng initialCenter;
++  final double initialZoom;
++  final VoidCallback? onMapReady;
++  final VoidCallback? onTap;
++
++  /// Extra layers (polylines, markers) drawn above the tiles.
++  final List<Widget> layers;
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++
++    return FlutterMap(
++      mapController: controller,
++      options: MapOptions(
++        initialCenter: initialCenter,
++        initialZoom: initialZoom,
++        minZoom: 5,
++        maxZoom: 18,
++        backgroundColor: palette.isDark
++            ? const Color(0xFF0E1419)
++            : const Color(0xFFEDEFF1),
++        interactionOptions: const InteractionOptions(
++          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
++        ),
++        onMapReady: onMapReady,
++        onTap: (_, _) => onTap?.call(),
++      ),
++      children: [
++        TileLayer(
++          urlTemplate: palette.isDark ? darkTiles : lightTiles,
++          subdomains: const ['a', 'b', 'c', 'd'],
++          retinaMode: RetinaMode.isHighDensity(context),
++          userAgentPackageName: 'com.example.arab_ora_app',
++        ),
++        ...layers,
++        const RichAttributionWidget(
++          alignment: AttributionAlignment.bottomLeft,
++          showFlutterMapAttribution: false,
++          attributions: [
++            TextSourceAttribution('© OpenStreetMap contributors'),
++            TextSourceAttribution('© CARTO'),
++          ],
++        ),
++      ],
++    );
++  }
++}
++
++/// Route line drawn Uber-style: a white casing under a bold brand-coloured
++/// stroke (dashed when the route is only a straight-line estimate).
++class AuraRouteLayer extends StatelessWidget {
++  const AuraRouteLayer({
++    super.key,
++    required this.points,
++    required this.color,
++    this.approximate = false,
++  });
++
++  final List<LatLng> points;
++  final Color color;
++  final bool approximate;
++
++  @override
++  Widget build(BuildContext context) {
++    if (points.length < 2) return const SizedBox.shrink();
++    final palette = context.colors;
++    final casing = palette.isDark ? const Color(0xFF0E1419) : Colors.white;
++
++    return PolylineLayer(
++      polylines: [
++        Polyline(
++          points: points,
++          strokeWidth: 9,
++          color: casing,
++          strokeCap: StrokeCap.round,
++          strokeJoin: StrokeJoin.round,
++        ),
++        Polyline(
++          points: points,
++          strokeWidth: 5,
++          color: color,
++          pattern: approximate
++              ? StrokePattern.dashed(segments: const [10, 8])
++              : const StrokePattern.solid(),
++          strokeCap: StrokeCap.round,
++          strokeJoin: StrokeJoin.round,
++        ),
++      ],
++    );
++  }
++}
+diff --git a/lib/feats/map/widgets/map_chrome.dart b/lib/feats/map/widgets/map_chrome.dart
+new file mode 100644
+index 0000000..9271908
+--- /dev/null
++++ b/lib/feats/map/widgets/map_chrome.dart
+@@ -0,0 +1,256 @@
++import 'package:flutter/material.dart';
++import 'package:solar_icons/solar_icons.dart';
++import 'package:arab_ora_app/core/const/app_text_styles.dart';
++import 'package:arab_ora_app/core/theme/app_palette.dart';
++import 'package:arab_ora_app/core/utils/responsive_extension.dart';
++import 'package:arab_ora_app/core/widgets/app_button.dart';
++import 'package:arab_ora_app/core/localization/app_strings.dart';
++
++import '../../home/shell/home_colors.dart';
++import '../data/location_service.dart';
++
++/// Round floating button (recenter, back, etc.) with the soft shadow used in
++/// ride-hailing maps.
++class MapRoundButton extends StatelessWidget {
++  const MapRoundButton({
++    super.key,
++    required this.icon,
++    required this.onTap,
++    this.tooltip,
++    this.loading = false,
++  });
++
++  final IconData icon;
++  final VoidCallback? onTap;
++  final String? tooltip;
++  final bool loading;
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    final button = Material(
++      color: palette.card,
++      shape: const CircleBorder(),
++      elevation: 4,
++      shadowColor: Colors.black.withValues(alpha: 0.35),
++      child: InkWell(
++        customBorder: const CircleBorder(),
++        onTap: onTap,
++        child: SizedBox(
++          width: 46.r,
++          height: 46.r,
++          child: Center(
++            child: loading
++                ? SizedBox(
++                    width: 20.r,
++                    height: 20.r,
++                    child: CircularProgressIndicator(
++                      strokeWidth: 2.4,
++                      color: palette.brand,
++                    ),
++                  )
++                : Icon(icon, size: 22.r, color: palette.text),
++          ),
++        ),
++      ),
++    );
++    return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
++  }
++}
++
++/// Pill floating at the top of the map: status dot + label + optional switch.
++class MapStatusPill extends StatelessWidget {
++  const MapStatusPill({
++    super.key,
++    required this.label,
++    required this.active,
++    this.trailing,
++  });
++
++  final String label;
++  final bool active;
++  final Widget? trailing;
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    return Container(
++      padding: EdgeInsetsDirectional.only(
++        start: 14.w,
++        end: trailing == null ? 14.w : 6.w,
++        top: 4.h,
++        bottom: 4.h,
++      ),
++      decoration: BoxDecoration(
++        color: palette.card,
++        borderRadius: BorderRadius.circular(30.r),
++        boxShadow: [
++          BoxShadow(
++            color: Colors.black.withValues(alpha: 0.22),
++            blurRadius: 14,
++            offset: const Offset(0, 4),
++          ),
++        ],
++      ),
++      child: Row(
++        mainAxisSize: MainAxisSize.min,
++        spacing: 8.w,
++        children: [
++          AnimatedContainer(
++            duration: const Duration(milliseconds: 250),
++            width: 10.r,
++            height: 10.r,
++            decoration: BoxDecoration(
++              shape: BoxShape.circle,
++              color: active ? palette.accent : palette.textSecondary,
++            ),
++          ),
++          Text(
++            label,
++            style: AppTextStyles.fieldLabel(context)
++                .copyWith(fontWeight: FontWeight.w700),
++          ),
++          ?trailing,
++        ],
++      ),
++    );
++  }
++}
++
++/// Bottom panel with a grab handle; content is whatever the page passes in.
++class MapBottomPanel extends StatelessWidget {
++  const MapBottomPanel({super.key, required this.child});
++
++  final Widget child;
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    return Container(
++      width: double.infinity,
++      padding: EdgeInsets.fromLTRB(20.w, 10.h, 20.w, 18.h),
++      decoration: BoxDecoration(
++        color: palette.card,
++        borderRadius: BorderRadius.vertical(top: Radius.circular(26.r)),
++        border: Border(top: BorderSide(color: palette.border)),
++        boxShadow: [
++          BoxShadow(
++            color: Colors.black.withValues(alpha: 0.18),
++            blurRadius: 24,
++            offset: const Offset(0, -6),
++          ),
++        ],
++      ),
++      child: Column(
++        mainAxisSize: MainAxisSize.min,
++        crossAxisAlignment: CrossAxisAlignment.start,
++        children: [
++          Center(
++            child: Container(
++              width: 40.w,
++              height: 4.h,
++              margin: EdgeInsets.only(bottom: 12.h),
++              decoration: BoxDecoration(
++                color: palette.border,
++                borderRadius: BorderRadius.circular(4.r),
++              ),
++            ),
++          ),
++          child,
++        ],
++      ),
++    );
++  }
++}
++
++/// Banner shown on top of the map when GPS is off or permission is missing.
++class LocationAccessBanner extends StatelessWidget {
++  const LocationAccessBanner({
++    super.key,
++    required this.access,
++    required this.onRetry,
++    required this.onOpenSettings,
++  });
++
++  final LocationAccess access;
++  final VoidCallback onRetry;
++  final VoidCallback onOpenSettings;
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    final strings = AppStrings.of(context);
++    final disabled = access == LocationAccess.serviceDisabled;
++    final forever = access == LocationAccess.deniedForever;
++    final needsSettings = disabled || forever;
++
++    return Container(
++      padding: EdgeInsets.all(14.r),
++      decoration: BoxDecoration(
++        color: palette.card,
++        borderRadius: BorderRadius.circular(18.r),
++        border: Border.all(color: palette.border),
++        boxShadow: [
++          BoxShadow(
++            color: Colors.black.withValues(alpha: 0.18),
++            blurRadius: 16,
++            offset: const Offset(0, 4),
++          ),
++        ],
++      ),
++      child: Row(
++        spacing: 12.w,
++        children: [
++          Container(
++            width: 40.r,
++            height: 40.r,
++            decoration: BoxDecoration(
++              color: palette.error.withValues(alpha: 0.12),
++              borderRadius: BorderRadius.circular(12.r),
++            ),
++            child: Icon(
++              SolarIconsBold.mapPointWave,
++              color: palette.error,
++              size: 22.r,
++            ),
++          ),
++          Expanded(
++            child: Column(
++              crossAxisAlignment: CrossAxisAlignment.start,
++              spacing: 2.h,
++              children: [
++                Text(
++                  disabled
++                      ? strings.locationDisabledTitle
++                      : strings.locationDeniedTitle,
++                  style: AppTextStyles.fieldLabel(context),
++                ),
++                Text(
++                  disabled
++                      ? strings.locationDisabledBody
++                      : strings.locationDeniedBody,
++                  style: AppTextStyles.caption(context),
++                ),
++              ],
++            ),
++          ),
++          SizedBox(
++            width: 104.w,
++            child: AppButton(
++              label: needsSettings
++                  ? strings.openSettings
++                  : strings.allowLocation,
++              onPressed: needsSettings ? onOpenSettings : onRetry,
++              height: 40.h,
++              radius: 12.r,
++              backgroundColor: palette.brand,
++              foregroundColor: palette.onBrand,
++              textStyle: AppTextStyles.caption(context)
++                  .copyWith(fontWeight: FontWeight.w700),
++            ),
++          ),
++        ],
++      ),
++    );
++  }
++}
+diff --git a/lib/feats/map/widgets/map_markers.dart b/lib/feats/map/widgets/map_markers.dart
+new file mode 100644
+index 0000000..7af480c
+--- /dev/null
++++ b/lib/feats/map/widgets/map_markers.dart
+@@ -0,0 +1,284 @@
++import 'dart:math' as math;
++
++import 'package:flutter/material.dart';
++import 'package:flutter_map/flutter_map.dart';
++import 'package:latlong2/latlong.dart';
++import 'package:solar_icons/solar_icons.dart';
++import 'package:arab_ora_app/core/theme/app_palette.dart';
++
++import '../../home/shell/home_colors.dart';
++
++/// "You are here" / live driver marker with a pulsing halo and a heading
++/// arrow, similar to the car marker in ride-hailing apps.
++class LiveLocationMarker extends StatefulWidget {
++  const LiveLocationMarker({super.key, this.headingDegrees, this.color});
++
++  /// Compass heading in degrees (0 = north). Null or negative hides the arrow
++  /// rotation (shows a plain dot).
++  final double? headingDegrees;
++  final Color? color;
++
++  @override
++  State<LiveLocationMarker> createState() => _LiveLocationMarkerState();
++}
++
++class _LiveLocationMarkerState extends State<LiveLocationMarker>
++    with SingleTickerProviderStateMixin {
++  late final AnimationController _pulse = AnimationController(
++    vsync: this,
++    duration: const Duration(milliseconds: 1800),
++  )..repeat();
++
++  @override
++  void dispose() {
++    _pulse.dispose();
++    super.dispose();
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    final color = widget.color ?? palette.accent;
++    final heading = widget.headingDegrees;
++    final hasHeading = heading != null && heading >= 0;
++
++    return AnimatedBuilder(
++      animation: _pulse,
++      builder: (context, _) {
++        final t = Curves.easeOut.transform(_pulse.value);
++        return Stack(
++          alignment: Alignment.center,
++          children: [
++            Container(
++              width: 56 * (0.45 + 0.55 * t),
++              height: 56 * (0.45 + 0.55 * t),
++              decoration: BoxDecoration(
++                shape: BoxShape.circle,
++                color: color.withValues(alpha: 0.28 * (1 - t)),
++              ),
++            ),
++            Container(
++              width: 26,
++              height: 26,
++              decoration: BoxDecoration(
++                shape: BoxShape.circle,
++                color: palette.brand,
++                border: Border.all(color: Colors.white, width: 3),
++                boxShadow: [
++                  BoxShadow(
++                    color: Colors.black.withValues(alpha: 0.3),
++                    blurRadius: 8,
++                    offset: const Offset(0, 2),
++                  ),
++                ],
++              ),
++              child: hasHeading
++                  ? Transform.rotate(
++                      angle: heading! * math.pi / 180,
++                      child: Icon(
++                        Icons.navigation_rounded,
++                        size: 14,
++                        color: palette.onBrand,
++                      ),
++                    )
++                  : null,
++            ),
++          ],
++        );
++      },
++    );
++  }
++}
++
++/// Destination pin: a rounded square (the ride-hailing convention for
++/// "drop-off") with an optional label bubble above it.
++class DestinationPin extends StatelessWidget {
++  const DestinationPin({
++    super.key,
++    this.label,
++    this.selected = true,
++    this.color,
++  });
++
++  final String? label;
++  final bool selected;
++  final Color? color;
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    final fill = color ?? palette.brand;
++    final size = selected ? 30.0 : 22.0;
++
++    return Column(
++      mainAxisSize: MainAxisSize.min,
++      children: [
++        if (label != null && selected)
++          Container(
++            margin: const EdgeInsets.only(bottom: 4),
++            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
++            decoration: BoxDecoration(
++              color: palette.card,
++              borderRadius: BorderRadius.circular(8),
++              border: Border.all(color: palette.border),
++              boxShadow: [
++                BoxShadow(
++                  color: Colors.black.withValues(alpha: 0.18),
++                  blurRadius: 8,
++                  offset: const Offset(0, 2),
++                ),
++              ],
++            ),
++            child: Text(
++              label!,
++              maxLines: 1,
++              overflow: TextOverflow.ellipsis,
++              style: TextStyle(
++                color: palette.text,
++                fontSize: 11,
++                fontWeight: FontWeight.w700,
++              ),
++            ),
++          ),
++        AnimatedContainer(
++          duration: const Duration(milliseconds: 220),
++          width: size,
++          height: size,
++          decoration: BoxDecoration(
++            color: fill,
++            borderRadius: BorderRadius.circular(selected ? 8 : 6),
++            border: Border.all(color: Colors.white, width: 2.5),
++            boxShadow: [
++              BoxShadow(
++                color: Colors.black.withValues(alpha: 0.3),
++                blurRadius: 8,
++                offset: const Offset(0, 2),
++              ),
++            ],
++          ),
++          child: Center(
++            child: Container(
++              width: size * 0.32,
++              height: size * 0.32,
++              decoration: BoxDecoration(
++                color: palette.onBrand,
++                borderRadius: BorderRadius.circular(2),
++              ),
++            ),
++          ),
++        ),
++      ],
++    );
++  }
++}
++
++/// Micro-hub marker (collector map).
++class HubPin extends StatelessWidget {
++  const HubPin({super.key, required this.color, this.selected = false});
++
++  final Color color;
++  final bool selected;
++
++  @override
++  Widget build(BuildContext context) {
++    final size = selected ? 44.0 : 36.0;
++    return AnimatedContainer(
++      duration: const Duration(milliseconds: 220),
++      width: size,
++      height: size,
++      decoration: BoxDecoration(
++        shape: BoxShape.circle,
++        color: color,
++        border: Border.all(color: Colors.white, width: 3),
++        boxShadow: [
++          BoxShadow(
++            color: Colors.black.withValues(alpha: 0.3),
++            blurRadius: 10,
++            offset: const Offset(0, 3),
++          ),
++        ],
++      ),
++      child: Icon(
++        SolarIconsBold.buildings,
++        color: Colors.white,
++        size: size * 0.5,
++      ),
++    );
++  }
++}
++
++/// Another driver on the road (collector tracking view).
++class DriverPin extends StatelessWidget {
++  const DriverPin({super.key, this.label, this.selected = false});
++
++  final String? label;
++  final bool selected;
++
++  @override
++  Widget build(BuildContext context) {
++    final palette = context.colors;
++    return Column(
++      mainAxisSize: MainAxisSize.min,
++      children: [
++        if (label != null && selected)
++          Container(
++            margin: const EdgeInsets.only(bottom: 4),
++            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
++            decoration: BoxDecoration(
++              color: palette.card,
++              borderRadius: BorderRadius.circular(8),
++              border: Border.all(color: palette.border),
++            ),
++            child: Text(
++              label!,
++              maxLines: 1,
++              overflow: TextOverflow.ellipsis,
++              style: TextStyle(
++                color: palette.text,
++                fontSize: 11,
++                fontWeight: FontWeight.w700,
++              ),
++            ),
++          ),
++        Container(
++          width: selected ? 38 : 32,
++          height: selected ? 38 : 32,
++          decoration: BoxDecoration(
++            shape: BoxShape.circle,
++            color: palette.brand,
++            border: Border.all(color: Colors.white, width: 3),
++            boxShadow: [
++              BoxShadow(
++                color: Colors.black.withValues(alpha: 0.3),
++                blurRadius: 8,
++                offset: const Offset(0, 2),
++              ),
++            ],
++          ),
++          child: Icon(
++            SolarIconsBold.delivery,
++            size: selected ? 20 : 17,
++            color: palette.onBrand,
++          ),
++        ),
++      ],
++    );
++  }
++}
++
++/// Convenience to build a [Marker] centred on [point].
++Marker auraMarker({
++  required LatLng point,
++  required Widget child,
++  double width = 56,
++  double height = 56,
++  Alignment alignment = Alignment.center,
++}) {
++  return Marker(
++    point: point,
++    width: width,
++    height: height,
++    alignment: alignment,
++    child: child,
++  );
++}
+diff --git a/lib/feats/orders/data/models/order_model.dart b/lib/feats/orders/data/models/order_model.dart
+index 159c435..0b71ada 100644
+--- a/lib/feats/orders/data/models/order_model.dart
++++ b/lib/feats/orders/data/models/order_model.dart
+@@ -1,3 +1,7 @@
++import 'package:latlong2/latlong.dart';
++
++import '../../../map/data/geo_parse.dart';
++
+ class OrderLineItem {
+   const OrderLineItem({
+     required this.productId,
+@@ -61,6 +65,8 @@ class OrderModel {
+     required this.driverPlate,
+     required this.items,
+     required this.createdAt,
++    this.driverLocation,
++    this.destinationLocation,
+   });
+ 
+   factory OrderModel.fromJson(Map<String, dynamic> json) {
+@@ -79,6 +85,10 @@ class OrderModel {
+         ? json['shippingAddress'] as Map<String, dynamic>
+         : null;
+ 
++    final driver = json['driver'] is Map<String, dynamic>
++        ? json['driver'] as Map<String, dynamic>
++        : null;
++
+     return OrderModel(
+       id: (json['_id'] ?? json['id'] ?? '').toString(),
+       orderNumber: (json['orderNumber'] ?? json['_id'] ?? '').toString(),
+@@ -106,6 +116,28 @@ class OrderModel {
+       driverPlate: json['driverPlate']?.toString(),
+       items: parsedItems,
+       createdAt: DateTime.tryParse((json['createdAt'] ?? '').toString()),
++      // Optional: only present if the backend exposes the live driver
++      // position / geocoded drop-off on the order payload.
++      driverLocation:
++          GeoParse.fromJson(
++            json,
++            direct: false,
++            keys: const [
++              'driverLocation',
++              'driverCurrentLocation',
++              'currentLocation',
++            ],
++          ) ??
++          (driver == null
++              ? null
++              : GeoParse.fromJson(
++                  driver,
++                  keys: const ['location', 'currentLocation', 'coordinates'],
++                )),
++      destinationLocation: GeoParse.fromJson(
++        addr ?? const <String, dynamic>{},
++        keys: const ['location', 'coordinates', 'coords'],
++      ),
+     );
+   }
+ 
+@@ -134,6 +166,13 @@ class OrderModel {
+   final List<OrderLineItem> items;
+   final DateTime? createdAt;
+ 
++  /// Live driver position, when the API provides it.
++  final LatLng? driverLocation;
++
++  /// Exact drop-off coordinates, when the API provides them. Maps fall back to
++  /// an approximate city-centre position otherwise.
++  final LatLng? destinationLocation;
++
+   String get lookupId => orderNumber.isNotEmpty ? orderNumber : id;
+ 
+   static const List<String> pipeline = [
+diff --git a/pubspec.yaml b/pubspec.yaml
+index 26bd52a..a8ce6da 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -23,6 +23,9 @@ dependencies:
+   flutter_secure_storage: ^11.2.0
+   connectivity_plus: ^7.3.2
+   crypto: ^3.0.8
++  flutter_map: ^8.2.2
++  latlong2: ^0.9.1
++  geolocator: ^14.0.2
+ 
+ dev_dependencies:
+   flutter_test:

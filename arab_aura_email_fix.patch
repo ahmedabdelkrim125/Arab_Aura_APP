@@ -1,0 +1,75 @@
+diff --git a/lib/core/utils/validators.dart b/lib/core/utils/validators.dart
+index f10e6bf..3bf2826 100644
+--- a/lib/core/utils/validators.dart
++++ b/lib/core/utils/validators.dart
+@@ -5,6 +5,18 @@ class Validators {
+   Validators._();
+ 
+   static final RegExp _email = RegExp(r'^[\w.+\-]+@([\w\-]+\.)+[\w\-]{2,}$');
++
++  /// Whitespace plus invisible direction / zero-width marks. Arabic keyboards
++  /// often insert U+200F (RLM) or U+200E (LRM) around Latin text such as an
++  /// email, which looks fine on screen but fails validation and login.
++  static final RegExp invisibleChars = RegExp(
++    '[\\s\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00A0]',
++  );
++
++  /// Removes every whitespace / invisible character from an email.
++  static String cleanEmail(String value) =>
++      value.replaceAll(invisibleChars, '');
++
+   static final RegExp _phone = RegExp(r'^01[0125][0-9]{8}$');
+   static final RegExp _nationalId = RegExp(r'^[23][0-9]{13}$');
+ 
+@@ -21,7 +33,7 @@ class Validators {
+     return (value) {
+       final empty = _empty(value, strings);
+       if (empty != null) return empty;
+-      return _email.hasMatch(value!.trim()) ? null : strings.invalidEmail;
++      return _email.hasMatch(cleanEmail(value!)) ? null : strings.invalidEmail;
+     };
+   }
+ 
+diff --git a/lib/feats/auth/data/repo/auth_repo_impl.dart b/lib/feats/auth/data/repo/auth_repo_impl.dart
+index 2a07ecb..8a7f3a6 100644
+--- a/lib/feats/auth/data/repo/auth_repo_impl.dart
++++ b/lib/feats/auth/data/repo/auth_repo_impl.dart
+@@ -8,6 +8,7 @@ import '../../../../core/network/api_caller.dart';
+ import '../../../../core/network/api_endpoints.dart';
+ import '../../../../core/network/api_result.dart';
+ import '../../../../core/storage/secure_storage_service.dart';
++import '../../../../core/utils/validators.dart';
+ import '../../../../core/utils/jwt_utils.dart';
+ import '../api/auth_api.dart';
+ import '../models/auth_requests.dart';
+@@ -23,7 +24,8 @@ class AuthRepoImpl implements AuthRepo {
+   final ApiCaller _caller;
+   final SecureStorageService _storage;
+ 
+-  String _normalizeEmail(String email) => email.trim().toLowerCase();
++  String _normalizeEmail(String email) =>
++      Validators.cleanEmail(email).toLowerCase();
+ 
+   /// `android` / `ios` as expected by the API; null on other platforms so the
+   /// field is simply omitted.
+diff --git a/lib/feats/auth/widgets/email_field.dart b/lib/feats/auth/widgets/email_field.dart
+index 9e5396f..06e4aa6 100644
+--- a/lib/feats/auth/widgets/email_field.dart
++++ b/lib/feats/auth/widgets/email_field.dart
+@@ -1,4 +1,5 @@
+ import 'package:flutter/material.dart';
++import 'package:flutter/services.dart';
+ import 'package:solar_icons/solar_icons.dart';
+ import 'package:arab_ora_app/core/localization/app_strings.dart';
+ import 'package:arab_ora_app/core/utils/validators.dart';
+@@ -19,6 +20,10 @@ class EmailField extends StatelessWidget {
+       prefixIcon: SolarIconsOutline.letter,
+       keyboardType: TextInputType.emailAddress,
+       autofillHints: const [AutofillHints.email],
++      // Strip spaces / invisible RTL marks as the user types or pastes.
++      inputFormatters: [
++        FilteringTextInputFormatter.deny(Validators.invisibleChars),
++      ],
+       validator: Validators.email(strings),
+     );
+   }

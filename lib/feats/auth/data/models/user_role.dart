@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:solar_icons/solar_icons.dart';
 import 'package:arab_ora_app/core/localization/app_strings.dart';
 import 'package:arab_ora_app/core/routing/app_routes.dart';
 import 'package:arab_ora_app/core/theme/app_palette.dart';
+
 import '../../../../core/const/app_colors.dart';
 import '../../../../core/const/app_images.dart';
 
 enum UserRole {
-  merchant(
-    image: AppImages.roleMerchant,
-    imageAlignment: Alignment(0.15, 1),
-    accent: AppColors.merchantAccent,
-    signupRoute: AppRoutes.merchantSignup,
+  collector(
+    icon: SolarIconsBold.buildings,
+    accent: AppColors.collectorAccent,
+    signupRoute: AppRoutes.collectorSignup,
   ),
   courier(
     image: AppImages.roleCourier,
@@ -26,20 +27,24 @@ enum UserRole {
   );
 
   const UserRole({
-    required this.image,
-    required this.imageAlignment,
+    this.image,
+    this.imageAlignment = Alignment.bottomCenter,
+    this.icon,
     required this.accent,
     required this.signupRoute,
   });
 
-  final String image;
+  /// Illustration shown on the role card. Roles without artwork (e.g. the
+  /// collector) fall back to [icon].
+  final String? image;
   final Alignment imageAlignment;
+  final IconData? icon;
   final Color accent;
   final String signupRoute;
 
   String title(AppStrings strings) {
     return switch (this) {
-      UserRole.merchant => strings.roleMerchantTitle,
+      UserRole.collector => strings.roleCollectorTitle,
       UserRole.courier => strings.roleCourierTitle,
       UserRole.customer => strings.roleCustomerTitle,
     };
@@ -47,7 +52,7 @@ enum UserRole {
 
   String description(AppStrings strings) {
     return switch (this) {
-      UserRole.merchant => strings.roleMerchantDescription,
+      UserRole.collector => strings.roleCollectorDescription,
       UserRole.courier => strings.roleCourierDescription,
       UserRole.customer => strings.roleCustomerDescription,
     };
@@ -55,7 +60,7 @@ enum UserRole {
 
   Color background(AppPalette palette) {
     return switch (this) {
-      UserRole.merchant => palette.merchantBackground,
+      UserRole.collector => palette.collectorBackground,
       UserRole.courier => palette.courierBackground,
       UserRole.customer => palette.customerBackground,
     };
@@ -63,7 +68,7 @@ enum UserRole {
 
   Color border(AppPalette palette) {
     return switch (this) {
-      UserRole.merchant => palette.merchantBorder,
+      UserRole.collector => palette.collectorBorder,
       UserRole.courier => palette.courierBorder,
       UserRole.customer => palette.customerBorder,
     };

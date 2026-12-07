@@ -1,0 +1,425 @@
+diff --git a/lib/core/di/injection.dart b/lib/core/di/injection.dart
+index 2168ffe..21e7d50 100644
+--- a/lib/core/di/injection.dart
++++ b/lib/core/di/injection.dart
+@@ -19,6 +19,7 @@ import '../../feats/collector/data/repo/collector_repo_impl.dart';
+ import '../../feats/driver/data/repo/driver_repo.dart';
+ import '../../feats/driver/data/repo/driver_repo_impl.dart';
+ import '../../feats/explore/explore_intent.dart';
++import '../../feats/map/data/geocoding_service.dart';
+ import '../../feats/map/data/route_service.dart';
+ import '../../feats/seller/data/repo/seller_repo.dart';
+ import '../../feats/seller/data/repo/seller_repo_impl.dart';
+@@ -67,6 +68,7 @@ Future<void> setupDependencies() async {
+     () => AdminRepoImpl(getIt<Dio>(), getIt<ApiCaller>()),
+   );
+   getIt.registerLazySingleton<RouteService>(RouteService.new);
++  getIt.registerLazySingleton<GeocodingService>(GeocodingService.new);
+   getIt.registerLazySingleton<ExploreIntent>(ExploreIntent.new);
+   getIt.registerLazySingleton<CartCubit>(() => CartCubit(getIt<AuthRepo>()));
+   getIt.registerLazySingleton<AdminRolePlayController>(
+diff --git a/lib/core/localization/app_strings.dart b/lib/core/localization/app_strings.dart
+index 5da0f65..c33fd18 100644
+--- a/lib/core/localization/app_strings.dart
++++ b/lib/core/localization/app_strings.dart
+@@ -551,8 +551,10 @@ class AppStrings {
+   String get allowLocation => _t('السماح بالموقع', 'Allow location');
+   String get noActiveDeliveries =>
+       _t('لا توجد توصيلات نشطة', 'No active deliveries');
+-  String get approxLocation =>
+-      _t('الموقع تقريبي حسب المدينة', 'Approximate location (by city)');
++  String get approxLocation => _t(
++    'الموقع تقريبي حسب العنوان',
++    'Approximate location (from the address)',
++  );
+   String get stepCollected => _t('تم الاستلام', 'Collected');
+   String get stepOnTheWay => _t('في الطريق', 'On the way');
+   String get stepArrived => _t('وصلت', 'Arrived');
+diff --git a/lib/feats/collector/pages/collector_map_page.dart b/lib/feats/collector/pages/collector_map_page.dart
+index 04ebbee..50a38cf 100644
+--- a/lib/feats/collector/pages/collector_map_page.dart
++++ b/lib/feats/collector/pages/collector_map_page.dart
+@@ -16,6 +16,7 @@ import 'package:arab_ora_app/core/widgets/app_snackbar.dart';
+ 
+ import '../../home/shell/home_colors.dart';
+ import '../../map/data/egypt_geo.dart';
++import '../../map/data/geocoding_service.dart';
+ import '../../map/data/location_service.dart';
+ import '../../map/data/route_service.dart';
+ import '../../map/widgets/aura_map.dart';
+@@ -42,6 +43,8 @@ class _CollectorMapPageState extends State<CollectorMapPage> {
+ 
+   final MapController _map = MapController();
+   final RouteService _routes = getIt<RouteService>();
++  final GeocodingService _geocoder = getIt<GeocodingService>();
++  int _loadGen = 0;
+   final LocationService _location = const LocationService();
+ 
+   bool _mapReady = false;
+@@ -152,11 +155,26 @@ class _CollectorMapPageState extends State<CollectorMapPage> {
+         });
+         if (_hub != null) _loadPackages(_hub!);
+         _startPolling();
++        _geocodeOrders(_orders, ++_loadGen);
+         WidgetsBinding.instance.addPostFrameCallback((_) => _fitAll());
+       },
+     );
+   }
+ 
++  /// Refines each order's placeholder (city centre) with a geocoded address.
++  Future<void> _geocodeOrders(List<OrderModel> orders, int gen) async {
++    for (final o in orders.take(15)) {
++      if (o.destinationLocation != null) continue;
++      final r = await _geocoder.geocode(
++        address: o.address,
++        city: o.city,
++        governorate: o.governorate,
++      );
++      if (!mounted || gen != _loadGen) return;
++      if (r != null) setState(() => _orderPoints[o.lookupId] = r.point);
++    }
++  }
++
+   MicroHub? _nearestHub() {
+     final me = _me;
+     if (me == null) return null;
+diff --git a/lib/feats/collector/pages/collector_orders_page.dart b/lib/feats/collector/pages/collector_orders_page.dart
+index f647718..6eecd34 100644
+--- a/lib/feats/collector/pages/collector_orders_page.dart
++++ b/lib/feats/collector/pages/collector_orders_page.dart
+@@ -14,6 +14,7 @@ import 'package:arab_ora_app/core/widgets/app_snackbar.dart';
+ import 'package:arab_ora_app/core/widgets/app_text_field.dart';
+ import '../../home/shell/home_colors.dart';
+ import '../../orders/data/models/order_model.dart';
++import '../../admin/data/repo/admin_repo.dart';
+ import '../data/repo/collector_repo.dart';
+ 
+ class CollectorOrdersPage extends StatefulWidget {
+@@ -81,32 +82,69 @@ class _CollectorOrdersPageState extends State<CollectorOrdersPage> {
+     );
+   }
+ 
++  /// Driver names for the picker. The backend matches a driver to deliveries
++  /// by exact name, so picking from the real list avoids typos. Falls back to
++  /// an empty list (free-text field) if this account can't list users.
++  Future<List<String>> _driverNames() async {
++    final res = await getIt<AdminRepo>().getUsers();
++    return res.fold(
++      (_) => const <String>[],
++      (users) => users
++          .where((u) => u.role == 'driver' && u.name.trim().isNotEmpty)
++          .map((u) => u.name.trim())
++          .toSet()
++          .toList(),
++    );
++  }
++
+   Future<void> _assignDriver(String initialPkg) async {
+     final pkgCtrl = TextEditingController(text: initialPkg);
+-    final drvCtrl = TextEditingController(text: 'الكابتن أحمد محمود');
++    final names = await _driverNames();
++    if (!mounted) return;
++    final drvCtrl = TextEditingController(
++      text: names.isNotEmpty ? names.first : '',
++    );
+     final strings = AppStrings.of(context);
+     final ok = await showDialog<bool>(
+       context: context,
+-      builder: (ctx) => AlertDialog(
+-        title: Text(strings.assignDriver),
+-        content: Column(
+-          mainAxisSize: MainAxisSize.min,
+-          spacing: 10.h,
+-          children: [
+-            AppTextField(controller: pkgCtrl, hint: 'Package ID'),
+-            AppTextField(controller: drvCtrl, hint: 'Driver Name'),
++      builder: (ctx) => StatefulBuilder(
++        builder: (ctx, setLocal) => AlertDialog(
++          title: Text(strings.assignDriver),
++          content: Column(
++            mainAxisSize: MainAxisSize.min,
++            spacing: 10.h,
++            children: [
++              AppTextField(controller: pkgCtrl, hint: 'Package ID'),
++              if (names.isNotEmpty)
++                DropdownButtonFormField<String>(
++                  initialValue: drvCtrl.text,
++                  isExpanded: true,
++                  items: [
++                    for (final n in names)
++                      DropdownMenuItem(value: n, child: Text(n)),
++                  ],
++                  onChanged: (v) => setLocal(() => drvCtrl.text = v ?? ''),
++                )
++              else
++                AppTextField(
++                  controller: drvCtrl,
++                  hint: strings.isArabic
++                      ? 'اسم السائق (مطابق لاسمه في حسابه)'
++                      : "Driver's name (exactly as in their account)",
++                ),
++            ],
++          ),
++          actions: [
++            TextButton(
++              onPressed: () => Navigator.pop(ctx, false),
++              child: Text(strings.cancel),
++            ),
++            TextButton(
++              onPressed: () => Navigator.pop(ctx, true),
++              child: Text(strings.assignDriver),
++            ),
+           ],
+         ),
+-        actions: [
+-          TextButton(
+-            onPressed: () => Navigator.pop(ctx, false),
+-            child: Text(strings.isArabic ? 'إلغاء' : 'Cancel'),
+-          ),
+-          TextButton(
+-            onPressed: () => Navigator.pop(ctx, true),
+-            child: Text(strings.assignDriver),
+-          ),
+-        ],
+       ),
+     );
+     if (ok != true || !mounted) return;
+diff --git a/lib/feats/driver/pages/driver_map_page.dart b/lib/feats/driver/pages/driver_map_page.dart
+index eea27ce..a75d704 100644
+--- a/lib/feats/driver/pages/driver_map_page.dart
++++ b/lib/feats/driver/pages/driver_map_page.dart
+@@ -16,6 +16,7 @@ import 'package:arab_ora_app/core/widgets/app_snackbar.dart';
+ 
+ import '../../home/shell/home_colors.dart';
+ import '../../map/data/egypt_geo.dart';
++import '../../map/data/geocoding_service.dart';
+ import '../../map/data/location_service.dart';
+ import '../../map/data/route_service.dart';
+ import '../../map/widgets/aura_map.dart';
+@@ -46,6 +47,9 @@ class _DriverMapPageState extends State<DriverMapPage>
+   );
+   final MapController _map = MapController();
+   final RouteService _routes = getIt<RouteService>();
++  final GeocodingService _geocoder = getIt<GeocodingService>();
++  final Set<String> _precise = {};
++  int _loadGen = 0;
+ 
+   bool _mapReady = false;
+   bool _centeredOnDriver = false;
+@@ -194,10 +198,41 @@ class _DriverMapPageState extends State<DriverMapPage>
+           _arrived.removeWhere((id) => !active.any((o) => o.lookupId == id));
+         });
+         _refreshRoute(fit: true);
++        _geocodeAll(active, ++_loadGen);
+       },
+     );
+   }
+ 
++  /// Replaces the instant city-centre placeholder of each drop-off with a
++  /// geocoded address (selected delivery first), then re-routes if needed.
++  Future<void> _geocodeAll(List<OrderModel> orders, int gen) async {
++    final ordered = [...orders]
++      ..sort((a, b) {
++        if (a.lookupId == _selected?.lookupId) return -1;
++        if (b.lookupId == _selected?.lookupId) return 1;
++        return 0;
++      });
++    for (final o in ordered) {
++      if (o.destinationLocation != null) continue;
++      final r = await _geocoder.geocode(
++        address: o.address,
++        city: o.city,
++        governorate: o.governorate,
++      );
++      if (!mounted || gen != _loadGen) return;
++      if (r == null) continue;
++      setState(() {
++        _destinations[o.lookupId] = r.point;
++        if (r.precise) _precise.add(o.lookupId);
++      });
++      if (o.lookupId == _selected?.lookupId) {
++        _route = null;
++        _routeFor = null;
++        _refreshRoute(fit: true);
++      }
++    }
++  }
++
+   Future<void> _refreshRoute({bool fit = false}) async {
+     final from = _tracking.position;
+     final selected = _selected;
+@@ -501,6 +536,7 @@ class _DriverMapPageState extends State<DriverMapPage>
+     final stage = deliveryStageFor(order.status, arrived: arrived);
+     final approximate =
+         order.destinationLocation == null &&
++        !_precise.contains(order.lookupId) &&
+         _destinations.containsKey(order.lookupId);
+ 
+     final String actionLabel;
+diff --git a/lib/feats/map/data/geocoding_service.dart b/lib/feats/map/data/geocoding_service.dart
+new file mode 100644
+index 0000000..e7badeb
+--- /dev/null
++++ b/lib/feats/map/data/geocoding_service.dart
+@@ -0,0 +1,161 @@
++import 'package:dio/dio.dart';
++import 'package:latlong2/latlong.dart';
++
++/// Result of turning a delivery address into coordinates.
++class GeocodeResult {
++  const GeocodeResult({required this.point, required this.precise});
++
++  final LatLng point;
++
++  /// True when the match is a building / house, false for a street, suburb or
++  /// neighbourhood (still much closer than the city centre).
++  final bool precise;
++}
++
++/// Address -> coordinates using OpenStreetMap's Nominatim.
++///
++/// The orders API has no coordinates, so the maps geocode the customer's
++/// address on the device. Results are cached in memory and requests are
++/// serialised to at most one per [minGap], which is what Nominatim's usage
++/// policy asks for. It uses its **own** [Dio] so the user's bearer token is
++/// never sent to a third party.
++///
++/// Egyptian addresses are often informal ("next to the pharmacy"), so many
++/// lookups only resolve to a street or district. Callers must fall back to the
++/// city centre when this returns null, and label non-[GeocodeResult.precise]
++/// results as approximate. The proper long-term fix is for the customer to pin
++/// the drop-off on a map at checkout and for the backend to store it.
++class GeocodingService {
++  GeocodingService({Dio? dio, this.minGap = const Duration(milliseconds: 1100)})
++    : _dio =
++          dio ??
++          Dio(
++            BaseOptions(
++              baseUrl: 'https://nominatim.openstreetmap.org',
++              connectTimeout: const Duration(seconds: 8),
++              receiveTimeout: const Duration(seconds: 10),
++              headers: const {
++                'User-Agent': 'ArabAuraApp/1.0 (delivery app)',
++                'Accept-Language': 'ar,en',
++              },
++            ),
++          );
++
++  final Dio _dio;
++  final Duration minGap;
++
++  final Map<String, GeocodeResult?> _cache = {};
++  final Map<String, Future<GeocodeResult?>> _pending = {};
++  Future<void> _tail = Future.value();
++  DateTime _lastRequestAt = DateTime.fromMillisecondsSinceEpoch(0);
++
++  Future<GeocodeResult?> geocode({
++    required String address,
++    String? city,
++    String? governorate,
++  }) {
++    final key = [
++      address,
++      city,
++      governorate,
++    ].map((e) => (e ?? '').trim().toLowerCase()).join('|');
++    if (address.trim().isEmpty) return Future.value(null);
++    if (_cache.containsKey(key)) return Future.value(_cache[key]);
++
++    return _pending[key] ??= _enqueue(() => _lookup(address, city, governorate))
++        .then((result) {
++          _cache[key] = result;
++          _pending.remove(key);
++          return result;
++        });
++  }
++
++  Future<T> _enqueue<T>(Future<T> Function() job) {
++    final next = _tail.then((_) async {
++      final wait = minGap - DateTime.now().difference(_lastRequestAt);
++      if (wait > Duration.zero) await Future<void>.delayed(wait);
++      try {
++        return await job();
++      } finally {
++        _lastRequestAt = DateTime.now();
++      }
++    });
++    _tail = next.then((_) {}, onError: (_) {});
++    return next;
++  }
++
++  Future<GeocodeResult?> _lookup(
++    String address,
++    String? city,
++    String? governorate,
++  ) async {
++    final tail = [
++      city,
++      governorate,
++      'مصر',
++    ].where((e) => e != null && e.trim().isNotEmpty).join('، ');
++    final queries = <String>{
++      '$address، $tail',
++      '${_stripUnit(address)}، $tail',
++    }.where((q) => q.trim().isNotEmpty);
++
++    for (final q in queries) {
++      final hit = await _search(q);
++      if (hit != null) return hit;
++    }
++    return null;
++  }
++
++  Future<GeocodeResult?> _search(String query) async {
++    try {
++      final res = await _dio.get<dynamic>(
++        '/search',
++        queryParameters: {
++          'q': query,
++          'format': 'jsonv2',
++          'limit': 1,
++          'countrycodes': 'eg',
++          'accept-language': 'ar',
++        },
++      );
++      final data = res.data;
++      if (data is! List || data.isEmpty) return null;
++      final first = data.first;
++      if (first is! Map) return null;
++      final lat = double.tryParse('${first['lat']}');
++      final lng = double.tryParse('${first['lon']}');
++      if (lat == null || lng == null) return null;
++      // Egypt's bounding box: guards against a wrong-country match.
++      if (lat < 21.5 || lat > 32 || lng < 24.5 || lng > 37) return null;
++
++      final type = '${first['addresstype'] ?? first['type'] ?? ''}';
++      const buildingTypes = {
++        'house',
++        'building',
++        'shop',
++        'amenity',
++        'office',
++        'residential',
++        'yes',
++      };
++      return GeocodeResult(
++        point: LatLng(lat, lng),
++        precise: buildingTypes.contains(type),
++      );
++    } catch (_) {
++      return null;
++    }
++  }
++
++  /// Drops unit words ("عمارة 14", "شقة 3", "دور 2") that make Nominatim miss.
++  static String _stripUnit(String address) {
++    return address
++        .replaceAll(
++          RegExp(r'(عمارة|عماره|بلوك|برج|شقة|شقه|دور|الدور|مبنى)\s*\d*'),
++          '',
++        )
++        .replaceAll(RegExp(r'\s{2,}'), ' ')
++        .replaceAll(RegExp(r'^[\s\-–،]+|[\s\-–،]+$'), '')
++        .trim();
++  }
++}

@@ -8,6 +8,7 @@ import 'package:arab_ora_app/core/network/api_endpoints.dart';
 import 'package:arab_ora_app/core/utils/responsive_extension.dart';
 import 'package:arab_ora_app/core/utils/validators.dart';
 import 'package:arab_ora_app/core/widgets/app_text_field.dart';
+
 import '../data/logic/auth_cubit.dart';
 import '../widgets/auth_footer_link.dart';
 import '../widgets/auth_header.dart';
@@ -20,22 +21,23 @@ import '../widgets/phone_field.dart';
 import '../widgets/photo_picker_field.dart';
 import '../widgets/terms_checkbox.dart';
 
-class MerchantSignupScreen extends StatefulWidget {
-  const MerchantSignupScreen({super.key});
+/// Sign-up for the hub collector role (`role: collector`).
+///
+/// Merchants no longer self-register from the app; they only log in.
+class CollectorSignupScreen extends StatefulWidget {
+  const CollectorSignupScreen({super.key});
 
   @override
-  State<MerchantSignupScreen> createState() => _MerchantSignupScreenState();
+  State<CollectorSignupScreen> createState() => _CollectorSignupScreenState();
 }
 
-class _MerchantSignupScreenState extends State<MerchantSignupScreen> {
+class _CollectorSignupScreenState extends State<CollectorSignupScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _storeName = TextEditingController();
-  final _ownerName = TextEditingController();
+  final _name = TextEditingController();
   final _email = TextEditingController();
   final _phone = TextEditingController();
-  final _registrationNumber = TextEditingController();
-  final _taxNumber = TextEditingController();
-  final _address = TextEditingController();
+  final _nationalId = TextEditingController();
+  final _hubArea = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
 
@@ -43,12 +45,12 @@ class _MerchantSignupScreenState extends State<MerchantSignupScreen> {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
     context.read<AuthCubit>().register(
-      name: _ownerName.text,
+      name: _name.text,
       email: _email.text,
       phone: _phone.text,
       password: _password.text,
-      role: ApiRoles.seller,
-      brandName: _storeName.text,
+      role: ApiRoles.collector,
+      nationalId: _nationalId.text,
     );
   }
 
@@ -58,13 +60,11 @@ class _MerchantSignupScreenState extends State<MerchantSignupScreen> {
 
   @override
   void dispose() {
-    _storeName.dispose();
-    _ownerName.dispose();
+    _name.dispose();
     _email.dispose();
     _phone.dispose();
-    _registrationNumber.dispose();
-    _taxNumber.dispose();
-    _address.dispose();
+    _nationalId.dispose();
+    _hubArea.dispose();
     _password.dispose();
     _confirm.dispose();
     super.dispose();
@@ -80,9 +80,9 @@ class _MerchantSignupScreenState extends State<MerchantSignupScreen> {
         children: [
           SizedBox(height: 8.h),
           AuthHeader(
-            titleStart: strings.merchantTitleStart,
-            titleEnd: strings.merchantTitleEnd,
-            subtitle: strings.merchantSubtitle,
+            titleStart: strings.collectorTitleStart,
+            titleEnd: strings.collectorTitleEnd,
+            subtitle: strings.collectorSubtitle,
           ),
           SizedBox(height: 24.h),
           Form(
@@ -91,14 +91,8 @@ class _MerchantSignupScreenState extends State<MerchantSignupScreen> {
               spacing: 12.h,
               children: [
                 AppTextField(
-                  controller: _storeName,
-                  hint: strings.storeName,
-                  prefixIcon: SolarIconsOutline.shop,
-                  validator: Validators.notEmpty(strings),
-                ),
-                AppTextField(
-                  controller: _ownerName,
-                  hint: strings.ownerName,
+                  controller: _name,
+                  hint: strings.fullName,
                   prefixIcon: SolarIconsOutline.user,
                   autofillHints: const [AutofillHints.name],
                   validator: Validators.notEmpty(strings),
@@ -106,29 +100,33 @@ class _MerchantSignupScreenState extends State<MerchantSignupScreen> {
                 EmailField(controller: _email),
                 PhoneField(controller: _phone),
                 AppTextField(
-                  controller: _registrationNumber,
-                  hint: strings.commercialRegister,
-                  prefixIcon: SolarIconsOutline.bill,
+                  controller: _nationalId,
+                  hint: strings.nationalId,
+                  prefixIcon: SolarIconsOutline.userId,
                   keyboardType: TextInputType.number,
+                  maxLength: 14,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  validator: Validators.notEmpty(strings),
+                  validator: Validators.nationalId(strings),
                 ),
                 AppTextField(
-                  controller: _taxNumber,
-                  hint: strings.taxNumber,
-                  prefixIcon: SolarIconsOutline.hashtag,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                ),
-                AppTextField(
-                  controller: _address,
-                  hint: strings.storeAddress,
-                  prefixIcon: SolarIconsOutline.mapPoint,
+                  controller: _hubArea,
+                  hint: strings.hubArea,
+                  prefixIcon: SolarIconsOutline.buildings,
                   validator: Validators.notEmpty(strings),
                 ),
                 PhotoPickerField(
-                  label: strings.commercialRegisterPhoto,
-                  icon: SolarIconsOutline.document,
+                  label: strings.nationalIdFront,
+                  icon: SolarIconsOutline.userId,
+                  requiredMessage: strings.photoRequired,
+                ),
+                PhotoPickerField(
+                  label: strings.nationalIdBack,
+                  icon: SolarIconsOutline.userId,
+                  requiredMessage: strings.photoRequired,
+                ),
+                PhotoPickerField(
+                  label: strings.personalPhoto,
+                  icon: SolarIconsOutline.userCircle,
                   requiredMessage: strings.photoRequired,
                 ),
                 PasswordFields(password: _password, confirm: _confirm),

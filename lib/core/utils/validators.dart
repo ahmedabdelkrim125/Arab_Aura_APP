@@ -5,6 +5,33 @@ class Validators {
   Validators._();
 
   static final RegExp _email = RegExp(r'^[\w.+\-]+@([\w\-]+\.)+[\w\-]{2,}$');
+
+  /// Whitespace plus invisible direction / zero-width marks. Arabic keyboards
+  /// often insert U+200F (RLM) or U+200E (LRM) around Latin text such as an
+  /// email, which looks fine on screen but fails validation and login.
+  static final RegExp invisibleChars = RegExp(
+    '[\\s\\u0000-\\u001F\\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00A0]',
+  );
+
+  /// ASCII control characters (NUL, etc). Some Android keyboards / autofill
+  /// append a stray U+0000 to password fields, which makes a correct password
+  /// fail on the server.
+  static final RegExp controlChars = RegExp('[\\u0000-\\u001F\\u007F]');
+
+  /// Direction / zero-width marks only (NOT normal spaces).
+  static final RegExp invisibleMarks = RegExp(
+    '[\\u200B-\\u200F\\u202A-\\u202E\\u2066-\\u2069\\uFEFF]',
+  );
+
+  /// Strips invisible direction marks that Arabic keyboards can inject into a
+  /// Latin password, without touching real characters or spaces.
+  static String cleanSecret(String value) =>
+      value.replaceAll(invisibleMarks, '').replaceAll(controlChars, '');
+
+  /// Removes every whitespace / invisible character from an email.
+  static String cleanEmail(String value) =>
+      value.replaceAll(invisibleChars, '');
+
   static final RegExp _phone = RegExp(r'^01[0125][0-9]{8}$');
   static final RegExp _nationalId = RegExp(r'^[23][0-9]{13}$');
 
@@ -21,7 +48,7 @@ class Validators {
     return (value) {
       final empty = _empty(value, strings);
       if (empty != null) return empty;
-      return _email.hasMatch(value!.trim()) ? null : strings.invalidEmail;
+      return _email.hasMatch(cleanEmail(value!)) ? null : strings.invalidEmail;
     };
   }
 

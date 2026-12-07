@@ -18,9 +18,9 @@ class AppColors {
   static const Color hint = Color(0xFF9AA5B1);
   static const Color error = Color(0xFFE5484D);
 
-  static const Color merchantAccent = Color(0xFF12A4C9);
-  static const Color merchantBackground = Color(0xFFEAF9FC);
-  static const Color merchantBorder = Color(0xFFC9EEF5);
+  static const Color collectorAccent = Color(0xFF0E9F8E);
+  static const Color collectorBackground = Color(0xFFEAF8F5);
+  static const Color collectorBorder = Color(0xFFC7EAE3);
 
   static const Color courierAccent = Color(0xFFF97F3B);
   static const Color courierBackground = Color(0xFFFFF6EC);
@@ -47,8 +47,8 @@ class AppColors {
   static const Color darkError = Color(0xFFFF6B6F);
   static const Color darkTrackMarker = Color(0xFF3A4A56);
 
-  static const Color darkMerchantBackground = Color(0xFF14282F);
-  static const Color darkMerchantBorder = Color(0xFF1F4350);
+  static const Color darkCollectorBackground = Color(0xFF12292A);
+  static const Color darkCollectorBorder = Color(0xFF1E4743);
   static const Color darkCourierBackground = Color(0xFF2B2119);
   static const Color darkCourierBorder = Color(0xFF4A3622);
   static const Color darkCustomerBackground = Color(0xFF15222F);

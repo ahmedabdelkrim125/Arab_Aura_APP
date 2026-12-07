@@ -19,6 +19,8 @@ import '../../feats/collector/data/repo/collector_repo_impl.dart';
 import '../../feats/driver/data/repo/driver_repo.dart';
 import '../../feats/driver/data/repo/driver_repo_impl.dart';
 import '../../feats/explore/explore_intent.dart';
+import '../../feats/map/data/geocoding_service.dart';
+import '../../feats/map/data/route_service.dart';
 import '../../feats/seller/data/repo/seller_repo.dart';
 import '../../feats/seller/data/repo/seller_repo_impl.dart';
 import '../../feats/wallet/data/repo/wallet_repo.dart';
@@ -65,6 +67,8 @@ Future<void> setupDependencies() async {
   getIt.registerLazySingleton<AdminRepo>(
     () => AdminRepoImpl(getIt<Dio>(), getIt<ApiCaller>()),
   );
+  getIt.registerLazySingleton<RouteService>(RouteService.new);
+  getIt.registerLazySingleton<GeocodingService>(GeocodingService.new);
   getIt.registerLazySingleton<ExploreIntent>(ExploreIntent.new);
   getIt.registerLazySingleton<CartCubit>(() => CartCubit(getIt<AuthRepo>()));
   getIt.registerLazySingleton<AdminRolePlayController>(

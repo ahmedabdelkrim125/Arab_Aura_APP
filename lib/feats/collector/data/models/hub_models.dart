@@ -1,3 +1,7 @@
+import 'package:latlong2/latlong.dart';
+
+import '../../../map/data/geo_parse.dart';
+
 class MicroHub {
   const MicroHub({
     required this.id,
@@ -8,6 +12,7 @@ class MicroHub {
     required this.city,
     required this.address,
     required this.active,
+    this.location,
   });
 
   factory MicroHub.fromJson(Map<String, dynamic> json) {
@@ -20,6 +25,7 @@ class MicroHub {
       city: (json['city'] ?? '').toString(),
       address: (json['address'] ?? '').toString(),
       active: json['active'] != false,
+      location: GeoParse.fromJson(json),
     );
   }
 
@@ -31,6 +37,10 @@ class MicroHub {
   final String city;
   final String address;
   final bool active;
+
+  /// Hub coordinates when the API sends them; maps otherwise place the hub at
+  /// its city centre.
+  final LatLng? location;
 
   String label(bool isArabic) => isArabic && nameAr.isNotEmpty ? nameAr : name;
 }

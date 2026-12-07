@@ -5,6 +5,7 @@ import 'package:arab_ora_app/core/theme/app_palette.dart';
 import 'package:arab_ora_app/core/utils/responsive_extension.dart';
 
 import '../const/app_text_styles.dart';
+import '../utils/validators.dart';
 
 class AppTextField extends StatefulWidget {
   final TextEditingController? controller;
@@ -63,7 +64,13 @@ class _AppTextFieldState extends State<AppTextField> {
       textInputAction: widget.textInputAction,
       validator: widget.validator,
       onChanged: widget.onChanged,
-      inputFormatters: widget.inputFormatters,
+      inputFormatters: [
+        // Never let control characters (e.g. a stray U+0000 some keyboards
+        // append) into a password.
+        if (widget.isPassword)
+          FilteringTextInputFormatter.deny(Validators.controlChars),
+        ...?widget.inputFormatters,
+      ],
       autofillHints: widget.autofillHints,
       maxLength: widget.maxLength,
       maxLines: widget.isPassword ? 1 : widget.maxLines,

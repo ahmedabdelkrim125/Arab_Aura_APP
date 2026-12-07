@@ -1,0 +1,69 @@
+diff --git a/lib/core/utils/validators.dart b/lib/core/utils/validators.dart
+index 1180fe5..d314003 100644
+--- a/lib/core/utils/validators.dart
++++ b/lib/core/utils/validators.dart
+@@ -10,9 +10,14 @@ class Validators {
+   /// often insert U+200F (RLM) or U+200E (LRM) around Latin text such as an
+   /// email, which looks fine on screen but fails validation and login.
+   static final RegExp invisibleChars = RegExp(
+-    '[\\s\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00A0]',
++    '[\\s\\u0000-\\u001F\\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00A0]',
+   );
+ 
++  /// ASCII control characters (NUL, etc). Some Android keyboards / autofill
++  /// append a stray U+0000 to password fields, which makes a correct password
++  /// fail on the server.
++  static final RegExp controlChars = RegExp('[\\u0000-\\u001F\\u007F]');
++
+   /// Direction / zero-width marks only (NOT normal spaces).
+   static final RegExp invisibleMarks = RegExp(
+     '[\\u200B-\\u200F\\u202A-\\u202E\\u2066-\\u2069\\uFEFF]',
+@@ -21,7 +26,7 @@ class Validators {
+   /// Strips invisible direction marks that Arabic keyboards can inject into a
+   /// Latin password, without touching real characters or spaces.
+   static String cleanSecret(String value) =>
+-      value.replaceAll(invisibleMarks, '');
++      value.replaceAll(invisibleMarks, '').replaceAll(controlChars, '');
+ 
+   /// Removes every whitespace / invisible character from an email.
+   static String cleanEmail(String value) =>
+diff --git a/lib/core/widgets/app_text_field.dart b/lib/core/widgets/app_text_field.dart
+index 9622258..d2c5be1 100644
+--- a/lib/core/widgets/app_text_field.dart
++++ b/lib/core/widgets/app_text_field.dart
+@@ -5,6 +5,7 @@ import 'package:arab_ora_app/core/theme/app_palette.dart';
+ import 'package:arab_ora_app/core/utils/responsive_extension.dart';
+ 
+ import '../const/app_text_styles.dart';
++import '../utils/validators.dart';
+ 
+ class AppTextField extends StatefulWidget {
+   final TextEditingController? controller;
+@@ -63,7 +64,13 @@ class _AppTextFieldState extends State<AppTextField> {
+       textInputAction: widget.textInputAction,
+       validator: widget.validator,
+       onChanged: widget.onChanged,
+-      inputFormatters: widget.inputFormatters,
++      inputFormatters: [
++        // Never let control characters (e.g. a stray U+0000 some keyboards
++        // append) into a password.
++        if (widget.isPassword)
++          FilteringTextInputFormatter.deny(Validators.controlChars),
++        ...?widget.inputFormatters,
++      ],
+       autofillHints: widget.autofillHints,
+       maxLength: widget.maxLength,
+       maxLines: widget.isPassword ? 1 : widget.maxLines,
+diff --git a/lib/feats/auth/data/repo/auth_repo_impl.dart b/lib/feats/auth/data/repo/auth_repo_impl.dart
+index 0ee14ab..78d870a 100644
+--- a/lib/feats/auth/data/repo/auth_repo_impl.dart
++++ b/lib/feats/auth/data/repo/auth_repo_impl.dart
+@@ -92,7 +92,7 @@ class AuthRepoImpl implements AuthRepo {
+         RegisterRequest(
+           name: name.trim(),
+           email: _normalizeEmail(email),
+-          password: password,
++          password: Validators.cleanSecret(password),
+           phone: phone.trim(),
+           role: role,
+           nationalId: _clean(nationalId),

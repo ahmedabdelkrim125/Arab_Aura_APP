@@ -1,12 +1,15 @@
 import 'dart:io';
+
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
+
 import '../storage/secure_storage_service.dart';
 import 'api_config.dart';
 import 'api_endpoints.dart';
 import 'interceptors/auth_interceptor.dart';
+import 'interceptors/debug_body_interceptor.dart';
 import 'interceptors/retry_interceptor.dart';
 
 class DioFactory {
@@ -51,6 +54,7 @@ class DioFactory {
           responseBody: false,
           error: true,
         ),
+      if (kDebugMode) DebugBodyInterceptor(),
     ]);
 
     return dio;

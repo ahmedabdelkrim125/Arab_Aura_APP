@@ -106,21 +106,15 @@ class AppStrings {
   );
   String get createAccountButton => _t('إنشاء الحساب', 'Create account');
 
-  String get merchantTitleStart => _t('سجّل', 'Register');
-  String get merchantTitleEnd => _t('كتاجر', 'as a merchant');
-  String get merchantSubtitle => _t(
-    'أدخل بيانات متجرك لنراجعها ونفعّل حسابك بسرعة',
-    'Enter your store details and we will review and activate your account quickly',
-  );
   String get storeName => _t('اسم المتجر / البراند', 'Store / brand name');
-  String get ownerName => _t('اسم المالك بالكامل', 'Owner full name');
-  String get commercialRegister =>
-      _t('رقم السجل التجاري', 'Commercial register number');
-  String get taxNumber =>
-      _t('الرقم الضريبي (اختياري)', 'Tax number (optional)');
-  String get storeAddress => _t('عنوان المتجر', 'Store address');
-  String get commercialRegisterPhoto =>
-      _t('صورة السجل التجاري', 'Commercial register photo');
+
+  String get collectorTitleStart => _t('انضم', 'Join');
+  String get collectorTitleEnd => _t('كمشرف مركز تجميع', 'as a hub collector');
+  String get collectorSubtitle => _t(
+    'أكمل بياناتك لنراجعها ونفعّل حسابك لإدارة تجميع الشحنات',
+    'Complete your details so we can review and activate your hub collector account',
+  );
+  String get hubArea => _t('منطقة / مركز العمل', 'Hub area');
 
   String get courierTitleStart => _t('انضم', 'Join');
   String get courierTitleEnd => _t('كمندوب توصيل', 'as a delivery courier');
@@ -484,6 +478,10 @@ class AppStrings {
 
   // Roles
   String get roleCollectorTitle => _t('مشرف مركز تجميع', 'Hub Collector');
+  String get roleCollectorDescription => _t(
+    'نسّق تجميع الطلبات وأدر الشحنات داخل مراكز التجميع.',
+    'Coordinate order consolidation and manage parcels inside the hubs.',
+  );
   String get roleAdminTitle => _t('مدير النظام', 'Super Admin');
   String get rolePlayTitle => _t('معاينة الأدوار (Admin)', 'Admin Role-Play');
 
@@ -518,13 +516,110 @@ class AppStrings {
 
   // Driver
   String get verifyDoorstepOtp =>
-      _t('تأكيد التسليم بـ OTP', 'Verify Doorstep OTP');
+      _t('تأكيد التسليم بكود العميل', 'Confirm delivery with customer code');
+  String get otpDialogHelp => _t(
+    'اطلب من العميل كود التسليم الظاهر في تطبيقه (في صفحة طلباته) وأدخله هنا. بعد التأكيد يُسجَّل الطلب كمُسلَّم ويُحوَّل المبلغ.',
+    "Ask the customer for the delivery code shown in their app (My Orders) and enter it here. Once confirmed, the order is marked delivered and the payout is settled.",
+  );
   String get startDelivery => _t('بدء التوصيل', 'Out for Delivery');
   String get driverOnline => _t('متاح للتوصيل', 'Online & Available');
   String get driverOffline => _t('غير متاح حالياً', 'Offline');
   String get updateGpsLocation => _t('تحديث الموقع المباشر', 'Update Live GPS');
   String get earnedFees => _t('أرباح التوصيل', 'Earned Fees');
   String get successRate => _t('نسبة النجاح', 'Success Rate');
+
+  // Live map & tracking
+  String get liveTracking => _t('التتبع المباشر', 'Live tracking');
+  String get goOnline => _t('ابدأ العمل', 'Go online');
+  String get goOffline => _t('إنهاء العمل', 'Go offline');
+  String get youAreOnline => _t('أنت متصل', "You're online");
+  String get youAreOffline => _t('أنت غير متصل', "You're offline");
+  String get recenter => _t('موقعي', 'My location');
+  String get locationDisabledTitle =>
+      _t('خدمة الموقع متوقفة', 'Location services are off');
+  String get locationDisabledBody => _t(
+    'فعّل الـ GPS لنعرض موقعك على الخريطة ونحدّثه للعملاء.',
+    'Turn on GPS so we can show your position and keep it updated.',
+  );
+  String get locationDeniedTitle =>
+      _t('نحتاج إذن الموقع', 'Location permission needed');
+  String get locationDeniedBody => _t(
+    'اسمح للتطبيق بالوصول لموقعك لتتبع التوصيل مباشرة.',
+    'Allow location access to track deliveries live.',
+  );
+  String get openSettings => _t('فتح الإعدادات', 'Open settings');
+  String get allowLocation => _t('السماح بالموقع', 'Allow location');
+  String get noActiveDeliveries =>
+      _t('لا توجد توصيلات نشطة', 'No active deliveries');
+  String get approxLocation => _t(
+    'الموقع تقريبي حسب العنوان',
+    'Approximate location (from the address)',
+  );
+  String get sellerHintReady => _t(
+    'تم تجهيزه ✓ بانتظار تجميعه في الهب',
+    'Prepared ✓ waiting to be collected at the hub',
+  );
+  String get sellerHintInHub =>
+      _t('داخل الهب، بانتظار تعيين سائق', 'In the hub, waiting for a driver');
+  String get sellerHintTransit =>
+      _t('في الطريق للعميل', 'On its way to the customer');
+  String get sellerHintDelivered => _t('تم التسليم ✓', 'Delivered ✓');
+  String get manualUpdateTitle =>
+      _t('تحديث حالة طلب برقمه', 'Update an order by its number');
+  String get manualUpdateHelp => _t(
+    'لو طلب جديد لا يظهر في القائمة، أدخل رقمه (مثل ORD-340182) وغيّر حالته.',
+    "If a new order isn't listed, enter its number (e.g. ORD-340182) and change its status.",
+  );
+  String get orderNumberField => _t('رقم الطلب', 'Order number');
+  String get stepCollected => _t('تم الاستلام', 'Collected');
+  String get stepOnTheWay => _t('في الطريق', 'On the way');
+  String get stepArrived => _t('وصلت', 'Arrived');
+  String get stepDelivered => _t('تم التسليم', 'Delivered');
+  String get iHaveArrived => _t('وصلت للعميل', "I've arrived");
+  String get arrivedHint => _t(
+    'اطلب كود الـ OTP من العميل ثم أكّد التسليم',
+    'Ask the customer for the OTP, then confirm delivery',
+  );
+  String get trackingLive => _t('التتبع المباشر شغال', 'Live tracking on');
+  String get trackingPaused => _t('التتبع متوقف', 'Tracking paused');
+  String get trackingPausedHint => _t(
+    'شغّل الاتصال ليظهر موقعك للعميل',
+    'Go online so your position is shared',
+  );
+  String updatedAgo(int seconds) => isArabic
+      ? (seconds < 5 ? 'الآن' : 'منذ $seconds ث')
+      : (seconds < 5 ? 'just now' : '${seconds}s ago');
+  String get farFromDestination => _t(
+    'أنت بعيد جداً عن الوجهة، لن يتم رسم المسار',
+    'You are too far from the destination, route not shown',
+  );
+  String get destination => _t('الوجهة', 'Destination');
+  String get routeUnavailable => _t(
+    'تعذّر تحميل المسار، يتم عرض خط مباشر',
+    'Route unavailable, showing a straight line',
+  );
+  String etaMinutes(int minutes) => isArabic ? '$minutes د' : '$minutes min';
+  String distanceKm(double km) {
+    final v = km >= 10 ? km.toStringAsFixed(0) : km.toStringAsFixed(1);
+    return isArabic ? '$v كم' : '$v km';
+  }
+
+  String get locationSyncFailed =>
+      _t('تعذّر تحديث موقعك على الخادم', 'Could not sync your location');
+  String get nearestHub => _t('أقرب مركز', 'Nearest hub');
+  String get backToHub => _t('العودة للمركز', 'Back to hub');
+  String get viewHubPackages => _t('عرض طرود المركز', 'View hub packages');
+  String get packagesInHub => _t('الطرود بالمركز', 'Packages in hub');
+  String get inTransit => _t('في الطريق', 'In transit');
+  String driverLabel(String name) =>
+      isArabic ? 'الكابتن $name' : 'Driver $name';
+  String activeDeliveriesCount(int n) =>
+      isArabic ? '$n توصيلات نشطة' : '$n active deliveries';
+  String get driverLocationPending => _t(
+    'موقع الكابتن غير متاح بعد',
+    "Driver's live location isn't available yet",
+  );
+  String get cancel => _t('إلغاء', 'Cancel');
 
   // Admin
   String get navOverview => _t('التحليلات', 'Overview');

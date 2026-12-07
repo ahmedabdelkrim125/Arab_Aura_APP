@@ -1,3 +1,7 @@
+import 'package:latlong2/latlong.dart';
+
+import '../../../map/data/geo_parse.dart';
+
 class OrderLineItem {
   const OrderLineItem({
     required this.productId,
@@ -61,6 +65,8 @@ class OrderModel {
     required this.driverPlate,
     required this.items,
     required this.createdAt,
+    this.driverLocation,
+    this.destinationLocation,
   });
 
   factory OrderModel.fromJson(Map<String, dynamic> json) {
@@ -77,6 +83,10 @@ class OrderModel {
 
     final addr = json['shippingAddress'] is Map<String, dynamic>
         ? json['shippingAddress'] as Map<String, dynamic>
+        : null;
+
+    final driver = json['driver'] is Map<String, dynamic>
+        ? json['driver'] as Map<String, dynamic>
         : null;
 
     return OrderModel(
@@ -106,6 +116,28 @@ class OrderModel {
       driverPlate: json['driverPlate']?.toString(),
       items: parsedItems,
       createdAt: DateTime.tryParse((json['createdAt'] ?? '').toString()),
+      // Optional: only present if the backend exposes the live driver
+      // position / geocoded drop-off on the order payload.
+      driverLocation:
+          GeoParse.fromJson(
+            json,
+            direct: false,
+            keys: const [
+              'driverLocation',
+              'driverCurrentLocation',
+              'currentLocation',
+            ],
+          ) ??
+          (driver == null
+              ? null
+              : GeoParse.fromJson(
+                  driver,
+                  keys: const ['location', 'currentLocation', 'coordinates'],
+                )),
+      destinationLocation: GeoParse.fromJson(
+        addr ?? const <String, dynamic>{},
+        keys: const ['location', 'coordinates', 'coords'],
+      ),
     );
   }
 
@@ -133,6 +165,13 @@ class OrderModel {
   final String? driverPlate;
   final List<OrderLineItem> items;
   final DateTime? createdAt;
+
+  /// Live driver position, when the API provides it.
+  final LatLng? driverLocation;
+
+  /// Exact drop-off coordinates, when the API provides them. Maps fall back to
+  /// an approximate city-centre position otherwise.
+  final LatLng? destinationLocation;
 
   String get lookupId => orderNumber.isNotEmpty ? orderNumber : id;
 

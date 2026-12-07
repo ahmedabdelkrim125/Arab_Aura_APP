@@ -14,6 +14,7 @@ import 'package:arab_ora_app/core/widgets/app_snackbar.dart';
 import 'package:arab_ora_app/core/widgets/app_text_field.dart';
 import '../../home/shell/home_colors.dart';
 import '../../orders/data/models/order_model.dart';
+import '../../admin/data/repo/admin_repo.dart';
 import '../data/repo/collector_repo.dart';
 
 class CollectorOrdersPage extends StatefulWidget {
@@ -81,32 +82,69 @@ class _CollectorOrdersPageState extends State<CollectorOrdersPage> {
     );
   }
 
+  /// Driver names for the picker. The backend matches a driver to deliveries
+  /// by exact name, so picking from the real list avoids typos. Falls back to
+  /// an empty list (free-text field) if this account can't list users.
+  Future<List<String>> _driverNames() async {
+    final res = await getIt<AdminRepo>().getUsers();
+    return res.fold(
+      (_) => const <String>[],
+      (users) => users
+          .where((u) => u.role == 'driver' && u.name.trim().isNotEmpty)
+          .map((u) => u.name.trim())
+          .toSet()
+          .toList(),
+    );
+  }
+
   Future<void> _assignDriver(String initialPkg) async {
     final pkgCtrl = TextEditingController(text: initialPkg);
-    final drvCtrl = TextEditingController(text: 'الكابتن أحمد محمود');
+    final names = await _driverNames();
+    if (!mounted) return;
+    final drvCtrl = TextEditingController(
+      text: names.isNotEmpty ? names.first : '',
+    );
     final strings = AppStrings.of(context);
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(strings.assignDriver),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 10.h,
-          children: [
-            AppTextField(controller: pkgCtrl, hint: 'Package ID'),
-            AppTextField(controller: drvCtrl, hint: 'Driver Name'),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(strings.assignDriver),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 10.h,
+            children: [
+              AppTextField(controller: pkgCtrl, hint: 'Package ID'),
+              if (names.isNotEmpty)
+                DropdownButtonFormField<String>(
+                  initialValue: drvCtrl.text,
+                  isExpanded: true,
+                  items: [
+                    for (final n in names)
+                      DropdownMenuItem(value: n, child: Text(n)),
+                  ],
+                  onChanged: (v) => setLocal(() => drvCtrl.text = v ?? ''),
+                )
+              else
+                AppTextField(
+                  controller: drvCtrl,
+                  hint: strings.isArabic
+                      ? 'اسم السائق (مطابق لاسمه في حسابه)'
+                      : "Driver's name (exactly as in their account)",
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(strings.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(strings.assignDriver),
+            ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(strings.isArabic ? 'إلغاء' : 'Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(strings.assignDriver),
-          ),
-        ],
       ),
     );
     if (ok != true || !mounted) return;

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../const/app_colors.dart';
 
 @immutable
@@ -21,8 +22,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.error,
     required this.trackBase,
     required this.trackMarker,
-    required this.merchantBackground,
-    required this.merchantBorder,
+    required this.collectorBackground,
+    required this.collectorBorder,
     required this.courierBackground,
     required this.courierBorder,
     required this.customerBackground,
@@ -46,8 +47,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color error;
   final Color trackBase;
   final Color trackMarker;
-  final Color merchantBackground;
-  final Color merchantBorder;
+  final Color collectorBackground;
+  final Color collectorBorder;
   final Color courierBackground;
   final Color courierBorder;
   final Color customerBackground;
@@ -71,8 +72,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     error: AppColors.error,
     trackBase: AppColors.greyLight,
     trackMarker: Color(0xFFCBD3DB),
-    merchantBackground: AppColors.merchantBackground,
-    merchantBorder: AppColors.merchantBorder,
+    collectorBackground: AppColors.collectorBackground,
+    collectorBorder: AppColors.collectorBorder,
     courierBackground: AppColors.courierBackground,
     courierBorder: AppColors.courierBorder,
     customerBackground: AppColors.customerBackground,
@@ -97,8 +98,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     error: AppColors.darkError,
     trackBase: AppColors.darkBorder,
     trackMarker: AppColors.darkTrackMarker,
-    merchantBackground: AppColors.darkMerchantBackground,
-    merchantBorder: AppColors.darkMerchantBorder,
+    collectorBackground: AppColors.darkCollectorBackground,
+    collectorBorder: AppColors.darkCollectorBorder,
     courierBackground: AppColors.darkCourierBackground,
     courierBorder: AppColors.darkCourierBorder,
     customerBackground: AppColors.darkCustomerBackground,
@@ -124,8 +125,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? error,
     Color? trackBase,
     Color? trackMarker,
-    Color? merchantBackground,
-    Color? merchantBorder,
+    Color? collectorBackground,
+    Color? collectorBorder,
     Color? courierBackground,
     Color? courierBorder,
     Color? customerBackground,
@@ -149,8 +150,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
       error: error ?? this.error,
       trackBase: trackBase ?? this.trackBase,
       trackMarker: trackMarker ?? this.trackMarker,
-      merchantBackground: merchantBackground ?? this.merchantBackground,
-      merchantBorder: merchantBorder ?? this.merchantBorder,
+      collectorBackground: collectorBackground ?? this.collectorBackground,
+      collectorBorder: collectorBorder ?? this.collectorBorder,
       courierBackground: courierBackground ?? this.courierBackground,
       courierBorder: courierBorder ?? this.courierBorder,
       customerBackground: customerBackground ?? this.customerBackground,
@@ -184,8 +185,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
       error: c(error, other.error),
       trackBase: c(trackBase, other.trackBase),
       trackMarker: c(trackMarker, other.trackMarker),
-      merchantBackground: c(merchantBackground, other.merchantBackground),
-      merchantBorder: c(merchantBorder, other.merchantBorder),
+      collectorBackground: c(collectorBackground, other.collectorBackground),
+      collectorBorder: c(collectorBorder, other.collectorBorder),
       courierBackground: c(courierBackground, other.courierBackground),
       courierBorder: c(courierBorder, other.courierBorder),
       customerBackground: c(customerBackground, other.customerBackground),

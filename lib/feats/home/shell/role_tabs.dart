@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:solar_icons/solar_icons.dart';
 import 'package:arab_ora_app/core/localization/app_strings.dart';
 import 'package:arab_ora_app/core/network/api_endpoints.dart';
+
 import '../../admin/pages/admin_management_page.dart';
 import '../../admin/pages/admin_overview_page.dart';
 import '../../admin/pages/admin_users_page.dart';
 import '../../cart/cart_page.dart';
 import '../../collector/pages/collector_hubs_page.dart';
+import '../../collector/pages/collector_map_page.dart';
 import '../../collector/pages/collector_orders_page.dart';
 import '../../driver/pages/driver_deliveries_page.dart';
 import '../../driver/pages/driver_map_page.dart';
@@ -95,6 +97,12 @@ class RoleTabs {
       SolarIconsBold.boxMinimalistic,
       (s) => s.navConsolidate,
       page: (_) => const CollectorOrdersPage(),
+    ),
+    _tab(
+      SolarIconsOutline.map,
+      SolarIconsBold.map,
+      (s) => s.navMap,
+      page: (_) => const CollectorMapPage(),
     ),
     _profile(),
   ];

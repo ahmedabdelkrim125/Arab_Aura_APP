@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:arab_ora_app/core/const/app_text_styles.dart';
 import 'package:arab_ora_app/core/di/injection.dart';
 import 'package:arab_ora_app/core/errors/failure.dart';
@@ -8,13 +7,12 @@ import 'package:arab_ora_app/core/localization/app_strings.dart';
 import 'package:arab_ora_app/core/theme/app_palette.dart';
 import 'package:arab_ora_app/core/utils/responsive_extension.dart';
 import 'package:arab_ora_app/core/widgets/app_button.dart';
-import 'package:arab_ora_app/core/widgets/app_snackbar.dart';
-import 'package:arab_ora_app/core/widgets/app_text_field.dart';
+
 import '../../home/shell/home_colors.dart';
 import '../../orders/data/models/order_model.dart';
-import '../../orders/data/repo/orders_repo.dart';
 import '../data/models/driver_models.dart';
 import '../data/repo/driver_repo.dart';
+import '../widgets/delivery_actions.dart';
 
 class DriverDeliveriesPage extends StatefulWidget {
   const DriverDeliveriesPage({super.key});
@@ -58,71 +56,11 @@ class _DriverDeliveriesPageState extends State<DriverDeliveriesPage> {
   }
 
   Future<void> _startDelivery(OrderModel order) async {
-    final res = await getIt<OrdersRepo>().updateOrderStatus(
-      order.lookupId,
-      status: 'out_for_delivery',
-    );
-    if (!mounted) return;
-    final strings = AppStrings.of(context);
-    res.fold(
-      (f) => AppSnackBar.show(
-        context,
-        type: FailureMessage.snackType(f),
-        title: FailureMessage.title(strings, f),
-        message: FailureMessage.message(strings, f),
-      ),
-      (_) {
-        AppSnackBar.success(
-          context,
-          order.orderNumber,
-          OrderModel.localizedStatus('out_for_delivery', strings.isArabic),
-        );
-        _load();
-      },
-    );
+    if (await DeliveryActions.startDelivery(context, order)) _load();
   }
 
   Future<void> _verifyOtp(OrderModel order) async {
-    final otpCtrl = TextEditingController();
-    final strings = AppStrings.of(context);
-    final code = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('${strings.verifyDoorstepOtp} • ${order.orderNumber}'),
-        content: AppTextField(
-          controller: otpCtrl,
-          hint: '4-digit OTP',
-          keyboardType: TextInputType.number,
-          maxLength: 6,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(strings.isArabic ? 'إلغاء' : 'Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, otpCtrl.text.trim()),
-            child: Text(strings.verifyCodeButton),
-          ),
-        ],
-      ),
-    );
-    if (code == null || code.isEmpty || !mounted) return;
-    final res = await getIt<OrdersRepo>().verifyOrderOtp(order.lookupId, code);
-    if (!mounted) return;
-    res.fold(
-      (f) => AppSnackBar.show(
-        context,
-        type: FailureMessage.snackType(f),
-        title: FailureMessage.title(strings, f),
-        message: FailureMessage.message(strings, f),
-      ),
-      (msg) {
-        AppSnackBar.success(context, order.orderNumber, msg);
-        _load();
-      },
-    );
+    if (await DeliveryActions.verifyOtp(context, order)) _load();
   }
 
   @override
@@ -148,9 +86,8 @@ class _DriverDeliveriesPageState extends State<DriverDeliveriesPage> {
                   children: [
                     Text(
                       strings.navDeliveries,
-                      style: AppTextStyles.authTitle(
-                        context,
-                      ).copyWith(fontSize: 26.sp),
+                      style: AppTextStyles.authTitle(context)
+                          .copyWith(fontSize: 26.sp),
                     ),
                     if (_metrics != null)
                       Row(
@@ -231,12 +168,16 @@ class _DriverDeliveriesPageState extends State<DriverDeliveriesPage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                '${d.orderNumber} • ${d.packageId ?? ''}',
-                                style: AppTextStyles.cardTitle(
-                                  context,
-                                ).copyWith(fontSize: 15.sp),
+                              Expanded(
+                                child: Text(
+                                  '${d.orderNumber} • ${d.packageId ?? ''}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.cardTitle(context)
+                                      .copyWith(fontSize: 15.sp),
+                                ),
                               ),
+                              SizedBox(width: 8.w),
                               Text(
                                 OrderModel.localizedStatus(
                                   d.status,
@@ -260,12 +201,16 @@ class _DriverDeliveriesPageState extends State<DriverDeliveriesPage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                '${strings.priceLabel(d.totalAmount)} (${d.paymentMethod.toUpperCase()})',
-                                style: AppTextStyles.fieldLabel(
-                                  context,
-                                ).copyWith(color: palette.brand),
+                              Flexible(
+                                child: Text(
+                                  '${strings.priceLabel(d.totalAmount)} (${d.paymentMethod.toUpperCase()})',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.fieldLabel(context)
+                                      .copyWith(color: palette.brand),
+                                ),
                               ),
+                              SizedBox(width: 8.w),
                               if (!isDelivered)
                                 SizedBox(
                                   width: 170.w,
@@ -282,9 +227,8 @@ class _DriverDeliveriesPageState extends State<DriverDeliveriesPage> {
                                         ? palette.brand
                                         : palette.accent,
                                     foregroundColor: palette.onPrimary,
-                                    textStyle: AppTextStyles.caption(
-                                      context,
-                                    ).copyWith(fontWeight: FontWeight.w700),
+                                    textStyle: AppTextStyles.caption(context)
+                                        .copyWith(fontWeight: FontWeight.w700),
                                   ),
                                 ),
                             ],
@@ -334,9 +278,8 @@ class _StatChip extends StatelessWidget {
               value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.fieldLabel(
-                context,
-              ).copyWith(color: palette.brand),
+              style: AppTextStyles.fieldLabel(context)
+                  .copyWith(color: palette.brand),
             ),
           ],
         ),

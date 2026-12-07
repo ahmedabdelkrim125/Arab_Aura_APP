@@ -9,7 +9,7 @@ class AppRoutes {
   static const String login = '/login';
   static const String forgotPassword = '/forgot-password';
   static const String customerSignup = '/signup/customer';
-  static const String merchantSignup = '/signup/merchant';
+  static const String collectorSignup = '/signup/collector';
   static const String courierSignup = '/signup/courier';
   static const String customerHome = '/home/customer';
   static const String merchantHome = '/home/merchant';

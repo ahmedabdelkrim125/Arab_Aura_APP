@@ -3,6 +3,7 @@ import 'package:solar_icons/solar_icons.dart';
 import 'package:arab_ora_app/core/localization/app_strings.dart';
 import 'package:arab_ora_app/core/theme/app_palette.dart';
 import 'package:arab_ora_app/core/utils/responsive_extension.dart';
+
 import '../../../../core/const/app_text_styles.dart';
 import '../../data/models/user_role.dart';
 
@@ -78,6 +79,8 @@ class RoleCard extends StatelessWidget {
   }
 
   Widget _image(double radius) {
+    final asset = role.image;
+    if (asset == null) return _iconBadge();
     return ClipRRect(
       borderRadius: BorderRadiusDirectional.only(
         bottomStart: Radius.circular(radius),
@@ -88,9 +91,28 @@ class RoleCard extends StatelessWidget {
         duration: const Duration(milliseconds: 320),
         curve: Curves.easeOutBack,
         child: Image.asset(
-          role.image,
+          asset,
           fit: BoxFit.cover,
           alignment: role.imageAlignment,
+        ),
+      ),
+    );
+  }
+
+  Widget _iconBadge() {
+    return Center(
+      child: AnimatedScale(
+        scale: selected ? 1.08 : 1,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutBack,
+        child: Container(
+          width: 72.r,
+          height: 72.r,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: role.accent.withValues(alpha: 0.14),
+          ),
+          child: Icon(role.icon, color: role.accent, size: 38.r),
         ),
       ),
     );

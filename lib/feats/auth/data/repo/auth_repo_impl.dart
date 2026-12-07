@@ -1,11 +1,14 @@
 import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+
 import '../../../../core/errors/failure.dart';
 import '../../../../core/network/api_caller.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../core/storage/secure_storage_service.dart';
+import '../../../../core/utils/validators.dart';
 import '../../../../core/utils/jwt_utils.dart';
 import '../api/auth_api.dart';
 import '../models/auth_requests.dart';
@@ -21,7 +24,16 @@ class AuthRepoImpl implements AuthRepo {
   final ApiCaller _caller;
   final SecureStorageService _storage;
 
-  String _normalizeEmail(String email) => email.trim().toLowerCase();
+  String _normalizeEmail(String email) =>
+      Validators.cleanEmail(email).toLowerCase();
+
+  /// `android` / `ios` as expected by the API; null on other platforms so the
+  /// field is simply omitted.
+  String? get _deviceType => switch (defaultTargetPlatform) {
+    TargetPlatform.android => ApiDeviceTypes.android,
+    TargetPlatform.iOS => ApiDeviceTypes.ios,
+    _ => null,
+  };
 
   String? _clean(String? value) {
     final trimmed = value?.trim();
@@ -35,7 +47,11 @@ class AuthRepoImpl implements AuthRepo {
   }) async {
     final result = await _caller.call(
       () => _api.login(
-        LoginRequest(email: _normalizeEmail(email), password: password),
+        LoginRequest(
+          email: _normalizeEmail(email),
+          password: Validators.cleanSecret(password),
+          deviceType: _deviceType,
+        ),
       ),
     );
     return _handleAuth(result);
@@ -76,7 +92,7 @@ class AuthRepoImpl implements AuthRepo {
         RegisterRequest(
           name: name.trim(),
           email: _normalizeEmail(email),
-          password: password,
+          password: Validators.cleanSecret(password),
           phone: phone.trim(),
           role: role,
           nationalId: _clean(nationalId),

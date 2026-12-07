@@ -9,7 +9,7 @@ import '../../feats/auth/forgot_password/forgot_password_screen.dart';
 import '../../feats/auth/login/login_screen.dart';
 import '../../feats/auth/role_selection/widgets/role_selection_screen.dart';
 import '../../feats/auth/signup/courier_signup_screen.dart';
-import '../../feats/auth/signup/merchant_signup_screen.dart';
+import '../../feats/auth/signup/collector_signup_screen.dart';
 import '../../feats/home/shell/role_shell.dart';
 import '../../feats/home/shell/role_tabs.dart';
 import '../../feats/orders/checkout/checkout_page.dart';
@@ -35,8 +35,8 @@ class AppRouter {
         return _slideFade(const ForgotPasswordScreen(), settings);
       case AppRoutes.customerSignup:
         return _slideFade(_authScope(const CustomerSignupScreen()), settings);
-      case AppRoutes.merchantSignup:
-        return _slideFade(_authScope(const MerchantSignupScreen()), settings);
+      case AppRoutes.collectorSignup:
+        return _slideFade(_authScope(const CollectorSignupScreen()), settings);
       case AppRoutes.courierSignup:
         return _slideFade(_authScope(const CourierSignupScreen()), settings);
       case AppRoutes.customerHome:
