@@ -19,6 +19,8 @@ abstract interface class SellerRepo {
     required int stock,
     required String imageUrl,
     required String descriptionAr,
+    List<String> sizes = const [],
+    List<String> colors = const [],
   });
 
   Future<ApiResult<ProductModel>> updateProduct(

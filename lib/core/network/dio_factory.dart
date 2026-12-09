@@ -21,6 +21,33 @@ class DioFactory {
       throw StateError('Insecure base url: only https is allowed');
     }
 
+    final dio = _buildBaseDio(baseUri);
+    final refreshDio = _buildBaseDio(baseUri);
+
+    dio.interceptors.addAll([
+      AuthInterceptor(
+        storage,
+        baseUri.host,
+        mainDio: dio,
+        refreshDio: refreshDio,
+      ),
+      RetryInterceptor(dio),
+      if (kDebugMode)
+        LogInterceptor(
+          request: true,
+          requestHeader: false,
+          requestBody: false,
+          responseHeader: false,
+          responseBody: false,
+          error: true,
+        ),
+      if (kDebugMode) DebugBodyInterceptor(),
+    ]);
+
+    return dio;
+  }
+
+  static Dio _buildBaseDio(Uri baseUri) {
     final dio = Dio(
       BaseOptions(
         baseUrl: ApiEndpoints.baseUrl,
@@ -39,24 +66,7 @@ class DioFactory {
             status != null && status >= 200 && status < 300,
       ),
     );
-
     _applyPinning(dio, baseUri.host);
-
-    dio.interceptors.addAll([
-      AuthInterceptor(storage, baseUri.host),
-      RetryInterceptor(dio),
-      if (kDebugMode)
-        LogInterceptor(
-          request: true,
-          requestHeader: false,
-          requestBody: false,
-          responseHeader: false,
-          responseBody: false,
-          error: true,
-        ),
-      if (kDebugMode) DebugBodyInterceptor(),
-    ]);
-
     return dio;
   }
 

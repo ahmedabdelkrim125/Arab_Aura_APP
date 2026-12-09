@@ -233,9 +233,12 @@ class _TabTransitionState extends State<_TabTransition>
 
   @override
   Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _curve,
-      child: SlideTransition(position: _slide, child: widget.child),
+    return HeroMode(
+      enabled: widget.active,
+      child: FadeTransition(
+        opacity: _curve,
+        child: SlideTransition(position: _slide, child: widget.child),
+      ),
     );
   }
 }

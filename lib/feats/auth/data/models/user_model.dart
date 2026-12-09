@@ -10,11 +10,17 @@ class UserModel {
     required this.profileCompleted,
     this.avatar = '',
     this.brandName = '',
+    this.nationalId = '',
+    this.birthDate = '',
+    this.googleId = '',
+    this.deviceType = '',
     this.status = 'active',
     this.socialLinks = const <String, String>{},
     this.currentLat,
     this.currentLng,
     this.isOnline = false,
+    this.createdAt,
+    this.updatedAt,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -37,12 +43,23 @@ class UserModel {
       profileCompleted: json['profileCompleted'] == true,
       avatar: (json['avatar'] as String?) ?? '',
       brandName: (json['brandName'] as String?) ?? '',
+      nationalId: (json['nationalId'] as String?) ?? '',
+      birthDate: (json['birthDate'] as String?) ?? '',
+      googleId: (json['googleId'] as String?) ?? '',
+      deviceType: (json['deviceType'] as String?) ?? '',
       status: (json['status'] as String?) ?? 'active',
       socialLinks: links,
       currentLat: (json['currentLat'] as num?)?.toDouble(),
       currentLng: (json['currentLng'] as num?)?.toDouble(),
       isOnline: json['isOnline'] == true,
+      createdAt: _parseDate(json['createdAt']),
+      updatedAt: _parseDate(json['updatedAt']),
     );
+  }
+
+  static DateTime? _parseDate(Object? raw) {
+    if (raw is! String || raw.trim().isEmpty) return null;
+    return DateTime.tryParse(raw.trim());
   }
 
   final String id;
@@ -55,11 +72,17 @@ class UserModel {
   final bool profileCompleted;
   final String avatar;
   final String brandName;
+  final String nationalId;
+  final String birthDate;
+  final String googleId;
+  final String deviceType;
   final String status;
   final Map<String, String> socialLinks;
   final double? currentLat;
   final double? currentLng;
   final bool isOnline;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   String get firstName {
     final parts = name.trim().split(RegExp(r'\s+'));
@@ -78,11 +101,17 @@ class UserModel {
       'profileCompleted': profileCompleted,
       if (avatar.isNotEmpty) 'avatar': avatar,
       if (brandName.isNotEmpty) 'brandName': brandName,
+      if (nationalId.isNotEmpty) 'nationalId': nationalId,
+      if (birthDate.isNotEmpty) 'birthDate': birthDate,
+      if (googleId.isNotEmpty) 'googleId': googleId,
+      if (deviceType.isNotEmpty) 'deviceType': deviceType,
       'status': status,
       if (socialLinks.isNotEmpty) 'socialLinks': socialLinks,
       if (currentLat != null) 'currentLat': currentLat,
       if (currentLng != null) 'currentLng': currentLng,
       'isOnline': isOnline,
+      if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
+      if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
     };
   }
 }

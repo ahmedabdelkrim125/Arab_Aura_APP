@@ -290,13 +290,23 @@ class AuthRepoImpl implements AuthRepo {
   @override
   Future<void> logout() async {
     try {
-      if (await _storage.hasValidSession()) {
+      final token = await _storage.readToken();
+      final refreshToken = await _storage.readRefreshToken();
+      if (token != null && token.isNotEmpty) {
         await _dio
-            .post<dynamic>(ApiEndpoints.logout)
-            .timeout(const Duration(seconds: 4));
+            .post<dynamic>(
+              ApiEndpoints.logout,
+              data: {
+                if (refreshToken != null && refreshToken.isNotEmpty)
+                  'refreshToken': refreshToken,
+              },
+            )
+            .timeout(const Duration(seconds: 2));
       }
-    } catch (_) {}
-    await _storage.clearSession();
+    } catch (_) {
+    } finally {
+      await _storage.clearSession();
+    }
   }
 
   Future<ApiResult<UserModel>> _handleAuth(
@@ -321,6 +331,7 @@ class AuthRepoImpl implements AuthRepo {
         try {
           await _storage.saveSession(
             token: auth.token,
+            refreshToken: auth.refreshToken,
             userJson: jsonEncode(auth.user.toJson()),
             isOriginalAdmin: auth.user.role == ApiRoles.admin,
           );

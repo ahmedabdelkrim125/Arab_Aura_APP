@@ -38,6 +38,7 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
   final _formKey = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.user.name);
   late final _phone = TextEditingController(text: widget.user.phone);
+  late final _avatar = TextEditingController(text: widget.user.avatar);
   late final _instagram = TextEditingController(
     text: widget.user.socialLinks['instagram'] ?? '',
   );
@@ -51,6 +52,7 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _avatar.dispose();
     _instagram.dispose();
     _facebook.dispose();
     _newPassword.dispose();
@@ -62,15 +64,20 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
     if (!_formKey.currentState!.validate() || _saving) return;
     setState(() => _saving = true);
 
-    final links = <String, String>{
-      if (_instagram.text.trim().isNotEmpty)
-        'instagram': _instagram.text.trim(),
-      if (_facebook.text.trim().isNotEmpty) 'facebook': _facebook.text.trim(),
-    };
+    final links = Map<String, String>.from(widget.user.socialLinks)
+      ..remove('instagram')
+      ..remove('facebook');
+    if (_instagram.text.trim().isNotEmpty) {
+      links['instagram'] = _instagram.text.trim();
+    }
+    if (_facebook.text.trim().isNotEmpty) {
+      links['facebook'] = _facebook.text.trim();
+    }
 
     final result = await getIt<AuthRepo>().updateProfile(
       name: _name.text,
       phone: _phone.text,
+      avatar: _avatar.text.trim(),
       newPassword: _newPassword.text,
       socialLinks: links,
     );
@@ -133,6 +140,12 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
                 validator: Validators.notEmpty(strings),
               ),
               PhoneField(controller: _phone),
+              AppTextField(
+                controller: _avatar,
+                hint: strings.avatarUrlHint,
+                prefixIcon: SolarIconsOutline.gallery,
+                keyboardType: TextInputType.url,
+              ),
               AppTextField(
                 controller: _newPassword,
                 hint:

@@ -52,14 +52,20 @@ class ProductsCubit extends Cubit<ProductsState> {
     if (isClosed || id != _requestId) return;
     result.fold<void>(
       (failure) => emit(state.copyWith(status: ProductsStatus.success)),
-      (data) => emit(
-        state.copyWith(
-          status: ProductsStatus.success,
-          items: <ProductModel>[...state.items, ...data.items],
-          page: nextPage,
-          hasMore: data.hasMore,
-        ),
-      ),
+      (data) {
+        final existingIds = state.items.map((p) => p.id).toSet();
+        final uniqueNew = data.items.where(
+          (p) => p.id.isEmpty || existingIds.add(p.id),
+        );
+        emit(
+          state.copyWith(
+            status: ProductsStatus.success,
+            items: <ProductModel>[...state.items, ...uniqueNew],
+            page: nextPage,
+            hasMore: data.hasMore,
+          ),
+        );
+      },
     );
   }
 

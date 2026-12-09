@@ -1,3 +1,4 @@
+import '../../feats/seller/data/models/product_import.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -292,6 +293,30 @@ class AppStrings {
 
   String get accountInfo => _t('معلومات الحساب', 'Account info');
   String get usernameLabel => _t('اسم المستخدم', 'Username');
+  String get accountDetailsTitle => _t('تفاصيل الحساب', 'Account details');
+  String get socialLinksTitle => _t('روابط التواصل', 'Social links');
+  String get noSocialLinks =>
+      _t('لم يتم إضافة روابط تواصل بعد', 'No social links added yet');
+  String get accountIdLabel => _t('معرّف الحساب', 'Account ID');
+  String get accountStatusLabel => _t('حالة الحساب', 'Account status');
+  String get statusActive => _t('نشط', 'Active');
+  String get statusSuspended => _t('موقوف', 'Suspended');
+  String get statusPending => _t('قيد المراجعة', 'Pending');
+  String get profileStatusLabel =>
+      _t('اكتمال الملف الشخصي', 'Profile status');
+  String get profileComplete => _t('مكتمل', 'Completed');
+  String get profileIncomplete => _t('غير مكتمل', 'Incomplete');
+  String get birthDateLabel => _t('تاريخ الميلاد', 'Birth date');
+  String get memberSinceLabel => _t('تاريخ الانضمام', 'Member since');
+  String get lastUpdatedLabel => _t('آخر تحديث', 'Last updated');
+  String get signInMethodLabel => _t('طريقة التسجيل', 'Sign-in method');
+  String get signInGoogle => _t('حساب Google', 'Google account');
+  String get signInEmailPassword =>
+      _t('البريد الإلكتروني وكلمة المرور', 'Email & password');
+  String get deviceTypeLabel => _t('الجهاز النشط', 'Active device');
+  String get driverLocationLabel =>
+      _t('آخر موقع GPS', 'Last GPS coordinates');
+  String get copiedToClipboard => _t('تم النسخ', 'Copied');
   String get settingsTitle => _t('الإعدادات', 'Settings');
   String get appearance => _t('المظهر', 'Appearance');
   String get darkMode => _t('الوضع الداكن', 'Dark mode');
@@ -399,6 +424,10 @@ class AppStrings {
       _t('رابط إنستغرام (اختياري)', 'Instagram URL (optional)');
   String get facebookUrl =>
       _t('رابط فيسبوك (اختياري)', 'Facebook URL (optional)');
+  String get avatarUrlHint =>
+      _t('رابط الصورة الشخصية (اختياري)', 'Avatar image URL (optional)');
+  String get instagramLabel => _t('إنستغرام', 'Instagram');
+  String get facebookLabel => _t('فيسبوك', 'Facebook');
   String get myWallet => _t('محفظتي المالية', 'My Wallet');
   String get currentBalance => _t('الرصيد المتاح', 'Available Balance');
   String get deposit => _t('إيداع رصيد', 'Deposit');
@@ -496,6 +525,78 @@ class AppStrings {
   String get deleteProduct => _t('حذف المنتج', 'Delete Product');
   String get checkDuplicate => _t('فحص التكرار AI', 'Check Duplicate AI');
   String get generateSocialPost => _t('توليد بوست تسويقي AI', 'AI Social Post');
+  // Bulk JSON import
+  String get importJson => _t('استيراد من ملف JSON', 'Import from JSON file');
+  String get importSheetTitle =>
+      _t('استيراد منتجات بالجملة', 'Bulk product import');
+  String get importSheetHelp => _t(
+    'اختر ملف JSON فيه قائمة منتجات، وسيتم إضافتها لمتجرك وتظهر للعملاء مباشرة.',
+    'Pick a JSON file with a list of products. They are added to your store and show up for customers right away.',
+  );
+  String get importFormatHint => _t(
+    'مطلوب: titleAr, category, price. اختياري: titleEn, stock, image, descriptionAr, oldPrice, sizes, colors.',
+    'Required: titleAr, category, price. Optional: titleEn, stock, image, descriptionAr, oldPrice, sizes, colors.',
+  );
+  String get pickJsonFile => _t('اختيار ملف JSON', 'Choose JSON file');
+  String get useSampleData =>
+      _t('استخدام بيانات تجريبية (60 منتج)', 'Use sample data (60 products)');
+  String get fileReadError =>
+      _t('تعذّر قراءة الملف', 'Could not read the file');
+  String get invalidJsonFile =>
+      _t('الملف ليس JSON صالحاً', 'The file is not valid JSON');
+  String get noProductsInFile =>
+      _t('لم يتم العثور على منتجات في الملف', 'No products found in the file');
+  String get tooManyProducts => _t(
+    'الحد الأقصى 500 منتج في الملف الواحد',
+    'Maximum 500 products per file',
+  );
+  String productsFound(int n) =>
+      isArabic ? 'تم العثور على $n منتج' : 'Found $n products';
+  String importValidCount(int n) =>
+      isArabic ? '$n جاهز للاستيراد' : '$n ready to import';
+  String importDuplicateCount(int n) => isArabic
+      ? '$n موجود بالفعل في متجرك وسيتم تخطيه'
+      : '$n already in your store, will be skipped';
+  String importInvalidCount(int n) => isArabic
+      ? '$n به أخطاء وسيتم تجاهله'
+      : '$n have errors and will be ignored';
+  String startImport(int n) =>
+      isArabic ? 'استيراد $n منتج' : 'Import $n products';
+  String get importing => _t('جاري الاستيراد...', 'Importing...');
+  String importProgressLabel(int done, int total) =>
+      isArabic ? '$done من $total' : '$done of $total';
+  String get importDone => _t('اكتمل الاستيراد', 'Import complete');
+  String get importAborted => _t(
+    'توقف الاستيراد (تحقق من تسجيل الدخول أو الاتصال)',
+    'Import stopped (check your login or connection)',
+  );
+  String importCreated(int n) => isArabic ? 'تمت إضافة $n' : '$n added';
+  String importSkipped(int n) => isArabic ? 'تم تخطي $n' : '$n skipped';
+  String importFailed(int n) => isArabic ? 'فشل $n' : '$n failed';
+  String importIssueRow(int index, ProductImportIssueReason reason) {
+    final why = switch (reason) {
+      ProductImportIssueReason.notAnObject => _t('ليس كائناً', 'not an object'),
+      ProductImportIssueReason.missingTitle => _t(
+        'الاسم العربي مفقود',
+        'missing Arabic title',
+      ),
+      ProductImportIssueReason.missingCategory => _t(
+        'القسم مفقود',
+        'missing category',
+      ),
+      ProductImportIssueReason.invalidPrice => _t(
+        'السعر غير صالح',
+        'invalid price',
+      ),
+      ProductImportIssueReason.invalidStock => _t(
+        'المخزون غير صالح',
+        'invalid stock',
+      ),
+    };
+    return isArabic ? 'العنصر $index: $why' : 'Item $index: $why';
+  }
+
+  String get closeLabel => _t('إغلاق', 'Close');
   String get scrapeSocial => _t('استيراد من السوشيال', 'Social Import');
   String get aiMarketAssistant => _t('مستشار السوق AI', 'AI Market Assistant');
   String get askMarketPlaceholder => _t(

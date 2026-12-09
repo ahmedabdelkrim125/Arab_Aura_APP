@@ -19,6 +19,7 @@ import '../../home/shell/home_colors.dart';
 import '../../products/data/models/product_model.dart';
 import '../../products/widgets/product_image.dart';
 import '../data/repo/seller_repo.dart';
+import 'widgets/product_import_sheet.dart';
 
 class SellerProductsPage extends StatefulWidget {
   const SellerProductsPage({super.key});
@@ -138,6 +139,14 @@ class _SellerProductsPageState extends State<SellerProductsPage> {
     );
   }
 
+  Future<void> _openJsonImport() async {
+    final imported = await ProductImportSheet.show(
+      context,
+      existingTitles: _products.map((p) => p.titleAr ?? '').toSet(),
+    );
+    if (imported == true && mounted) _load();
+  }
+
   Future<void> _openSocialScrape() async {
     final imported = await _SocialScrapeSheet.show(context);
     if (imported == true && mounted) _load();
@@ -207,6 +216,17 @@ class _SellerProductsPageState extends State<SellerProductsPage> {
                           ),
                         ),
                       ],
+                    ),
+                    AppButton(
+                      label: strings.importJson,
+                      variant: AppButtonVariant.outlined,
+                      leading: const Icon(Icons.upload_file_rounded, size: 18),
+                      onPressed: _openJsonImport,
+                      height: 46.h,
+                      radius: 14.r,
+                      textStyle: AppTextStyles.caption(
+                        context,
+                      ).copyWith(fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),

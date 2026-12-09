@@ -1,0 +1,1276 @@
+[
+  {
+    "titleAr": "تيشيرت قطن مصري أساسي",
+    "titleEn": "Essential Egyptian Cotton Tee",
+    "category": "men_tshirts",
+    "price": 249,
+    "oldPrice": 320,
+    "stock": 50,
+    "image": "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600&q=80",
+    "descriptionAr": "قطن مصري 100% ناعم ومريح، قصّة عادية تناسب الاستخدام اليومي طول السنة.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "رمادي",
+      "أبيض",
+      "زيتي"
+    ]
+  },
+  {
+    "titleAr": "تيشيرت بولو بيكيه كلاسيك",
+    "titleEn": "Classic Piqué Polo",
+    "category": "men_tshirts",
+    "price": 389,
+    "oldPrice": 490,
+    "stock": 36,
+    "image": "https://images.unsplash.com/photo-1503341504253-dff4815485f1?w=600&q=80",
+    "descriptionAr": "بولو بخامة بيكيه تتنفس مع ياقة ثابتة الشكل، مناسب للشغل والخروجات.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "كحلي",
+      "زيتي",
+      "أبيض",
+      "بيج"
+    ]
+  },
+  {
+    "titleAr": "تيشيرت أوفر سايز ستريت",
+    "titleEn": "Oversized Street Tee",
+    "category": "men_tshirts",
+    "price": 299,
+    "oldPrice": 399,
+    "stock": 21,
+    "image": "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=600&q=80",
+    "descriptionAr": "قصّة واسعة بكتف نازل وخامة سميكة بتحافظ على شكلها بعد الغسيل.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "أبيض",
+      "رمادي"
+    ]
+  },
+  {
+    "titleAr": "تيشيرت سبورت دراي فيت",
+    "titleEn": "Dry-Fit Sport Tee",
+    "category": "men_tshirts",
+    "price": 279,
+    "stock": 29,
+    "image": "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=600&q=80",
+    "descriptionAr": "خامة سريعة الجفاف بتمتص العرق، مثالية للجيم والجري.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "أسود",
+      "أبيض",
+      "رمادي"
+    ]
+  },
+  {
+    "titleAr": "تيشيرت رقبة V قطن ناعم",
+    "titleEn": "Soft V-Neck Tee",
+    "category": "men_tshirts",
+    "price": 219,
+    "stock": 43,
+    "image": "https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=600&q=80",
+    "descriptionAr": "رقبة V أنيقة بخامة قطن ناعمة تصلح لوحدها أو تحت القميص.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "أسود",
+      "زيتي"
+    ]
+  },
+  {
+    "titleAr": "تيشيرت مطبوع جرافيك",
+    "titleEn": "Graphic Print Tee",
+    "category": "men_tshirts",
+    "price": 329,
+    "oldPrice": 420,
+    "stock": 113,
+    "image": "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600&q=80",
+    "descriptionAr": "طبعة جرافيك عالية الجودة لا تبهت مع الغسيل، بخامة قطن مُمشّط.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "أبيض",
+      "أسود"
+    ]
+  },
+  {
+    "titleAr": "تيشيرت هنلي كم طويل",
+    "titleEn": "Henley Long Sleeve",
+    "category": "men_tshirts",
+    "price": 359,
+    "oldPrice": 450,
+    "stock": 46,
+    "image": "https://images.unsplash.com/photo-1503341504253-dff4815485f1?w=600&q=80",
+    "descriptionAr": "هنلي بصفّ أزرار وكم طويل، مناسب لأجواء الخريف والشتاء الخفيف.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "كحلي",
+      "رمادي"
+    ]
+  },
+  {
+    "titleAr": "تيشيرت مخطط بحري",
+    "titleEn": "Breton Stripe Tee",
+    "category": "men_tshirts",
+    "price": 309,
+    "stock": 42,
+    "image": "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=600&q=80",
+    "descriptionAr": "تيشيرت بخطوط بحرية كلاسيك بخامة قطن مرنة وقصّة مريحة.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "زيتي",
+      "كحلي"
+    ]
+  },
+  {
+    "titleAr": "تيشيرت قطن بيما فاخر",
+    "titleEn": "Premium Pima Tee",
+    "category": "men_tshirts",
+    "price": 449,
+    "oldPrice": 580,
+    "stock": 58,
+    "image": "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=600&q=80",
+    "descriptionAr": "قطن بيما فائق النعومة بملمس حريري وتشطيب فاخر.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "أبيض",
+      "زيتي",
+      "أسود",
+      "رمادي"
+    ]
+  },
+  {
+    "titleAr": "تيشيرت بولو سبورت مطرز",
+    "titleEn": "Embroidered Sport Polo",
+    "category": "men_tshirts",
+    "price": 419,
+    "oldPrice": 520,
+    "stock": 28,
+    "image": "https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=600&q=80",
+    "descriptionAr": "بولو رياضي بتطريز على الصدر وخامة خفيفة مرنة.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "زيتي",
+      "أبيض"
+    ]
+  },
+  {
+    "titleAr": "قميص أكسفورد كلاسيك",
+    "titleEn": "Classic Oxford Shirt",
+    "category": "men_shirts",
+    "price": 549,
+    "oldPrice": 690,
+    "stock": 64,
+    "image": "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=600&q=80",
+    "descriptionAr": "قميص أكسفورد بخامة متينة وكولار بأزرار، أساسي في كل دولاب.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "رمادي",
+      "بيج",
+      "أزرق سماوي",
+      "كحلي"
+    ]
+  },
+  {
+    "titleAr": "قميص كتان صيفي",
+    "titleEn": "Summer Linen Shirt",
+    "category": "men_shirts",
+    "price": 599,
+    "oldPrice": 750,
+    "stock": 128,
+    "image": "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=600&q=80",
+    "descriptionAr": "كتان طبيعي خفيف بيحافظ على برودة الجسم في الصيف.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "كحلي",
+      "بيج",
+      "أبيض",
+      "رمادي"
+    ]
+  },
+  {
+    "titleAr": "قميص رسمي سليم فيت",
+    "titleEn": "Slim Fit Formal Shirt",
+    "category": "men_shirts",
+    "price": 649,
+    "oldPrice": 800,
+    "stock": 74,
+    "image": "https://images.unsplash.com/photo-1620012253295-c15cc3e65df4?w=600&q=80",
+    "descriptionAr": "قصّة سليم فيت أنيقة بخامة قطن لا تحتاج مكواة كتير.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "أبيض",
+      "كحلي",
+      "رمادي",
+      "أزرق سماوي"
+    ]
+  },
+  {
+    "titleAr": "قميص كاروهات فلانيل",
+    "titleEn": "Flannel Check Shirt",
+    "category": "men_shirts",
+    "price": 499,
+    "stock": 126,
+    "image": "https://images.unsplash.com/photo-1589310243389-96a5483213a8?w=600&q=80",
+    "descriptionAr": "فلانيل دافئ بنقشة كاروهات كلاسيك للأجواء الباردة.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "كحلي",
+      "أبيض",
+      "رمادي"
+    ]
+  },
+  {
+    "titleAr": "قميص دينم أزرق",
+    "titleEn": "Blue Denim Shirt",
+    "category": "men_shirts",
+    "price": 579,
+    "oldPrice": 720,
+    "stock": 119,
+    "image": "https://images.unsplash.com/photo-1607345366928-199ea26cfe3e?w=600&q=80",
+    "descriptionAr": "دينم خفيف بغسلة ناعمة، بيتلبس لوحده أو فوق تيشيرت.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "أزرق سماوي",
+      "كحلي",
+      "أبيض",
+      "بيج"
+    ]
+  },
+  {
+    "titleAr": "قميص مانداريان كولار",
+    "titleEn": "Mandarin Collar Shirt",
+    "category": "men_shirts",
+    "price": 529,
+    "stock": 22,
+    "image": "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=600&q=80",
+    "descriptionAr": "ياقة مانداريان عصرية بخامة قطن ناعمة وتصميم بسيط.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "أبيض",
+      "كحلي",
+      "أزرق سماوي"
+    ]
+  },
+  {
+    "titleAr": "قميص قطن بوبلين أبيض",
+    "titleEn": "White Poplin Shirt",
+    "category": "men_shirts",
+    "price": 479,
+    "oldPrice": 600,
+    "stock": 101,
+    "image": "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=600&q=80",
+    "descriptionAr": "بوبلين أبيض ناصع بقصّة كلاسيك مناسب للمناسبات الرسمية.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "بيج",
+      "رمادي",
+      "كحلي",
+      "أزرق سماوي"
+    ]
+  },
+  {
+    "titleAr": "قميص مطبوع كاجوال",
+    "titleEn": "Casual Print Shirt",
+    "category": "men_shirts",
+    "price": 459,
+    "stock": 35,
+    "image": "https://images.unsplash.com/photo-1620012253295-c15cc3e65df4?w=600&q=80",
+    "descriptionAr": "طبعة عصرية خفيفة بخامة مريحة للخروجات اليومية.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "كحلي",
+      "رمادي"
+    ]
+  },
+  {
+    "titleAr": "قميص كم قصير هاواي",
+    "titleEn": "Hawaiian Short-Sleeve Shirt",
+    "category": "men_shirts",
+    "price": 429,
+    "oldPrice": 540,
+    "stock": 28,
+    "image": "https://images.unsplash.com/photo-1589310243389-96a5483213a8?w=600&q=80",
+    "descriptionAr": "قميص كم قصير بنقوش استوائية، مثالي للمصايف والرحلات.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "أبيض",
+      "كحلي",
+      "رمادي",
+      "أزرق سماوي"
+    ]
+  },
+  {
+    "titleAr": "قميص سهرة ساتان",
+    "titleEn": "Satin Evening Shirt",
+    "category": "men_shirts",
+    "price": 699,
+    "oldPrice": 890,
+    "stock": 110,
+    "image": "https://images.unsplash.com/photo-1607345366928-199ea26cfe3e?w=600&q=80",
+    "descriptionAr": "ساتان لامع بتفصيلة أنيقة للسهرات والمناسبات.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "كحلي",
+      "أبيض",
+      "أزرق سماوي"
+    ]
+  },
+  {
+    "titleAr": "بنطلون جينز سليم فيت",
+    "titleEn": "Slim Fit Jeans",
+    "category": "men_pants",
+    "price": 699,
+    "oldPrice": 890,
+    "stock": 55,
+    "image": "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=600&q=80",
+    "descriptionAr": "جينز مرن بقصّة سليم فيت تدي راحة في الحركة وشكل مرتب.",
+    "sizes": [
+      "30",
+      "32",
+      "34",
+      "36",
+      "38"
+    ],
+    "colors": [
+      "رمادي",
+      "أسود",
+      "زيتي"
+    ]
+  },
+  {
+    "titleAr": "بنطلون تشينو قطن",
+    "titleEn": "Cotton Chino Pants",
+    "category": "men_pants",
+    "price": 599,
+    "oldPrice": 750,
+    "stock": 67,
+    "image": "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=600&q=80",
+    "descriptionAr": "تشينو قطن ناعم يناسب الشغل والكاجوال بنفس الأناقة.",
+    "sizes": [
+      "30",
+      "32",
+      "34",
+      "36",
+      "38"
+    ],
+    "colors": [
+      "بيج",
+      "كحلي"
+    ]
+  },
+  {
+    "titleAr": "بنطلون جينز كلاسيك مستقيم",
+    "titleEn": "Straight Cut Jeans",
+    "category": "men_pants",
+    "price": 649,
+    "stock": 75,
+    "image": "https://images.unsplash.com/photo-1542272604-787c3835535d?w=600&q=80",
+    "descriptionAr": "قصّة مستقيمة كلاسيك بخامة دينم متينة تدوم.",
+    "sizes": [
+      "30",
+      "32",
+      "34",
+      "36",
+      "38"
+    ],
+    "colors": [
+      "زيتي",
+      "أزرق",
+      "رمادي",
+      "أسود"
+    ]
+  },
+  {
+    "titleAr": "بنطلون كارجو عملي",
+    "titleEn": "Utility Cargo Pants",
+    "category": "men_pants",
+    "price": 749,
+    "oldPrice": 920,
+    "stock": 126,
+    "image": "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=600&q=80",
+    "descriptionAr": "جيوب كارجو عملية وخامة قوية تتحمل الاستخدام الشاق.",
+    "sizes": [
+      "30",
+      "32",
+      "34",
+      "36",
+      "38"
+    ],
+    "colors": [
+      "زيتي",
+      "رمادي"
+    ]
+  },
+  {
+    "titleAr": "بنطلون رياضي جوجر",
+    "titleEn": "Jogger Sweatpants",
+    "category": "men_pants",
+    "price": 449,
+    "oldPrice": 560,
+    "stock": 47,
+    "image": "https://images.unsplash.com/photo-1604176354204-9268737828e4?w=600&q=80",
+    "descriptionAr": "جوجر بخصر مطاطي وكاحل ضيق، مريح جداً للبيت والتمرين.",
+    "sizes": [
+      "30",
+      "32",
+      "34",
+      "36",
+      "38"
+    ],
+    "colors": [
+      "زيتي",
+      "رمادي",
+      "بيج"
+    ]
+  },
+  {
+    "titleAr": "بنطلون قماش رسمي",
+    "titleEn": "Formal Dress Trousers",
+    "category": "men_pants",
+    "price": 799,
+    "oldPrice": 990,
+    "stock": 118,
+    "image": "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=600&q=80",
+    "descriptionAr": "بنطلون قماش بكسرة ثابتة وقصّة رسمية للمكتب والمناسبات.",
+    "sizes": [
+      "30",
+      "32",
+      "34",
+      "36",
+      "38"
+    ],
+    "colors": [
+      "بيج",
+      "زيتي",
+      "كحلي",
+      "أسود"
+    ]
+  },
+  {
+    "titleAr": "بنطلون جينز أسود رفيع",
+    "titleEn": "Black Skinny Jeans",
+    "category": "men_pants",
+    "price": 679,
+    "stock": 57,
+    "image": "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=600&q=80",
+    "descriptionAr": "جينز أسود رفيع بخامة مرنة وألوان ثابتة لا تبهت.",
+    "sizes": [
+      "30",
+      "32",
+      "34",
+      "36",
+      "38"
+    ],
+    "colors": [
+      "كحلي",
+      "أزرق"
+    ]
+  },
+  {
+    "titleAr": "شورت جينز صيفي",
+    "titleEn": "Denim Summer Shorts",
+    "category": "men_pants",
+    "price": 399,
+    "oldPrice": 500,
+    "stock": 71,
+    "image": "https://images.unsplash.com/photo-1542272604-787c3835535d?w=600&q=80",
+    "descriptionAr": "شورت دينم خفيف للصيف بقصّة مريحة وطول فوق الركبة.",
+    "sizes": [
+      "30",
+      "32",
+      "34",
+      "36",
+      "38"
+    ],
+    "colors": [
+      "أسود",
+      "زيتي",
+      "كحلي",
+      "رمادي"
+    ]
+  },
+  {
+    "titleAr": "بنطلون كتان خفيف",
+    "titleEn": "Lightweight Linen Pants",
+    "category": "men_pants",
+    "price": 629,
+    "oldPrice": 780,
+    "stock": 13,
+    "image": "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=600&q=80",
+    "descriptionAr": "كتان خفيف بيتنفس، مثالي لأيام الصيف الحارة.",
+    "sizes": [
+      "30",
+      "32",
+      "34",
+      "36",
+      "38"
+    ],
+    "colors": [
+      "كحلي",
+      "زيتي",
+      "بيج"
+    ]
+  },
+  {
+    "titleAr": "بنطلون بيج واسع الساق",
+    "titleEn": "Wide-Leg Beige Pants",
+    "category": "men_pants",
+    "price": 689,
+    "stock": 93,
+    "image": "https://images.unsplash.com/photo-1604176354204-9268737828e4?w=600&q=80",
+    "descriptionAr": "قصّة واسعة عصرية بلون بيج محايد يليق مع كل شيء.",
+    "sizes": [
+      "30",
+      "32",
+      "34",
+      "36",
+      "38"
+    ],
+    "colors": [
+      "كحلي",
+      "رمادي",
+      "أسود",
+      "أزرق"
+    ]
+  },
+  {
+    "titleAr": "فستان ميدي منقوش",
+    "titleEn": "Floral Midi Dress",
+    "category": "women_dresses",
+    "price": 899,
+    "oldPrice": 1190,
+    "stock": 112,
+    "image": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=600&q=80",
+    "descriptionAr": "فستان ميدي بنقشة ورود وخامة أنيقة تنسدل بنعومة.",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "بيج",
+      "زيتي",
+      "وردي",
+      "أسود"
+    ]
+  },
+  {
+    "titleAr": "فستان سهرة ساتان",
+    "titleEn": "Satin Evening Gown",
+    "category": "women_dresses",
+    "price": 1499,
+    "oldPrice": 1890,
+    "stock": 114,
+    "image": "https://images.unsplash.com/photo-1496747611176-843222e1e57c?w=600&q=80",
+    "descriptionAr": "ساتان فاخر بقصّة سهرة راقية تناسب الأفراح والمناسبات.",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "أسود",
+      "بورجندي",
+      "زيتي"
+    ]
+  },
+  {
+    "titleAr": "فستان كاجوال قطن",
+    "titleEn": "Casual Cotton Dress",
+    "category": "women_dresses",
+    "price": 549,
+    "oldPrice": 690,
+    "stock": 124,
+    "image": "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=600&q=80",
+    "descriptionAr": "فستان قطن مريح للاستخدام اليومي بقصّة بسيطة.",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "بورجندي",
+      "أسود"
+    ]
+  },
+  {
+    "titleAr": "فستان صيفي قصير",
+    "titleEn": "Summer Mini Dress",
+    "category": "women_dresses",
+    "price": 499,
+    "stock": 25,
+    "image": "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=600&q=80",
+    "descriptionAr": "فستان خفيف بألوان صيفية مناسب للمصايف والخروجات.",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "أسود",
+      "زيتي",
+      "بورجندي"
+    ]
+  },
+  {
+    "titleAr": "فستان ماكسي شيفون",
+    "titleEn": "Chiffon Maxi Dress",
+    "category": "women_dresses",
+    "price": 999,
+    "oldPrice": 1290,
+    "stock": 37,
+    "image": "https://images.unsplash.com/photo-1539008835657-9e8e9680c956?w=600&q=80",
+    "descriptionAr": "شيفون طويل بطبقات ناعمة وانسدال أنيق.",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "كحلي",
+      "وردي",
+      "أسود",
+      "بيج"
+    ]
+  },
+  {
+    "titleAr": "فستان رسمي أسود كلاسيك",
+    "titleEn": "Classic Black Dress",
+    "category": "women_dresses",
+    "price": 1199,
+    "oldPrice": 1490,
+    "stock": 108,
+    "image": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=600&q=80",
+    "descriptionAr": "فستان أسود كلاسيك بقصّة مميزة يصلح لأي مناسبة.",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "بورجندي",
+      "كحلي"
+    ]
+  },
+  {
+    "titleAr": "فستان قميص بحزام",
+    "titleEn": "Belted Shirt Dress",
+    "category": "women_dresses",
+    "price": 799,
+    "stock": 105,
+    "image": "https://images.unsplash.com/photo-1496747611176-843222e1e57c?w=600&q=80",
+    "descriptionAr": "قصّة قميص بحزام تحدد الخصر وتدي إطلالة عملية أنيقة.",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "بيج",
+      "أسود",
+      "وردي"
+    ]
+  },
+  {
+    "titleAr": "فستان محتشم بأكمام طويلة",
+    "titleEn": "Modest Long-Sleeve Dress",
+    "category": "women_dresses",
+    "price": 949,
+    "oldPrice": 1190,
+    "stock": 131,
+    "image": "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=600&q=80",
+    "descriptionAr": "تصميم محتشم بأكمام طويلة وخامة مريحة غير شفافة.",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "بيج",
+      "زيتي",
+      "كحلي"
+    ]
+  },
+  {
+    "titleAr": "فستان كروشيه بوهيمي",
+    "titleEn": "Boho Crochet Dress",
+    "category": "women_dresses",
+    "price": 849,
+    "stock": 48,
+    "image": "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=600&q=80",
+    "descriptionAr": "تفاصيل كروشيه بأسلوب بوهيمي مثالي للصيف.",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "أسود",
+      "كحلي"
+    ]
+  },
+  {
+    "titleAr": "فستان بليسيه أنيق",
+    "titleEn": "Pleated Elegant Dress",
+    "category": "women_dresses",
+    "price": 1099,
+    "oldPrice": 1390,
+    "stock": 79,
+    "image": "https://images.unsplash.com/photo-1539008835657-9e8e9680c956?w=600&q=80",
+    "descriptionAr": "بليسيه ثابت لا يتجعد، بإطلالة راقية للمناسبات.",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "بيج",
+      "بورجندي",
+      "أسود",
+      "زيتي"
+    ]
+  },
+  {
+    "titleAr": "ساعة يد كلاسيك جلد",
+    "titleEn": "Classic Leather Watch",
+    "category": "accessories",
+    "price": 1299,
+    "oldPrice": 1650,
+    "stock": 104,
+    "image": "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&q=80",
+    "descriptionAr": "ساعة بميناء كلاسيك وسوار جلد طبيعي ومقاومة للرذاذ.",
+    "sizes": [
+      "Free Size"
+    ],
+    "colors": [
+      "بني",
+      "فضي",
+      "أسود",
+      "ذهبي"
+    ]
+  },
+  {
+    "titleAr": "نظارة شمس أفياتور",
+    "titleEn": "Aviator Sunglasses",
+    "category": "accessories",
+    "price": 449,
+    "oldPrice": 590,
+    "stock": 35,
+    "image": "https://images.unsplash.com/photo-1524592094714-0f0654e20314?w=600&q=80",
+    "descriptionAr": "نظارة أفياتور بعدسات مضادة للأشعة فوق البنفسجية UV400.",
+    "sizes": [
+      "Free Size"
+    ],
+    "colors": [
+      "فضي",
+      "ذهبي",
+      "بني",
+      "أسود"
+    ]
+  },
+  {
+    "titleAr": "حقيبة ظهر عملية",
+    "titleEn": "Everyday Backpack",
+    "category": "accessories",
+    "price": 699,
+    "oldPrice": 890,
+    "stock": 69,
+    "image": "https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=600&q=80",
+    "descriptionAr": "حقيبة ظهر بجيوب منظمة ومكان للابتوب وخامة مقاومة للماء.",
+    "sizes": [
+      "Free Size"
+    ],
+    "colors": [
+      "فضي",
+      "ذهبي",
+      "أسود"
+    ]
+  },
+  {
+    "titleAr": "حقيبة يد جلد صناعي",
+    "titleEn": "Faux Leather Handbag",
+    "category": "accessories",
+    "price": 849,
+    "oldPrice": 1090,
+    "stock": 61,
+    "image": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600&q=80",
+    "descriptionAr": "حقيبة يد أنيقة بجلد صناعي عالي الجودة وسوستة متينة.",
+    "sizes": [
+      "Free Size"
+    ],
+    "colors": [
+      "بني",
+      "ذهبي",
+      "أسود",
+      "فضي"
+    ]
+  },
+  {
+    "titleAr": "حزام جلد طبيعي",
+    "titleEn": "Genuine Leather Belt",
+    "category": "accessories",
+    "price": 349,
+    "oldPrice": 450,
+    "stock": 138,
+    "image": "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=600&q=80",
+    "descriptionAr": "حزام جلد طبيعي بإبزيم معدني ثابت يدوم سنين.",
+    "sizes": [
+      "Free Size"
+    ],
+    "colors": [
+      "فضي",
+      "ذهبي",
+      "أسود",
+      "بني"
+    ]
+  },
+  {
+    "titleAr": "محفظة رجالي جلد",
+    "titleEn": "Men's Leather Wallet",
+    "category": "accessories",
+    "price": 399,
+    "oldPrice": 520,
+    "stock": 132,
+    "image": "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&q=80",
+    "descriptionAr": "محفظة جلد بفتحات للكروت وجيب للعملات بتصميم نحيف.",
+    "sizes": [
+      "Free Size"
+    ],
+    "colors": [
+      "فضي",
+      "أسود",
+      "بني"
+    ]
+  },
+  {
+    "titleAr": "وشاح حرير ناعم",
+    "titleEn": "Soft Silk Scarf",
+    "category": "accessories",
+    "price": 299,
+    "stock": 101,
+    "image": "https://images.unsplash.com/photo-1524592094714-0f0654e20314?w=600&q=80",
+    "descriptionAr": "وشاح بملمس حريري ناعم وألوان هادئة يكمّل أي إطلالة.",
+    "sizes": [
+      "Free Size"
+    ],
+    "colors": [
+      "فضي",
+      "أسود",
+      "ذهبي"
+    ]
+  },
+  {
+    "titleAr": "قبعة كاب قطن",
+    "titleEn": "Cotton Baseball Cap",
+    "category": "accessories",
+    "price": 189,
+    "oldPrice": 250,
+    "stock": 70,
+    "image": "https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=600&q=80",
+    "descriptionAr": "كاب قطن بسيط بمقاس قابل للتعديل من الخلف.",
+    "sizes": [
+      "Free Size"
+    ],
+    "colors": [
+      "ذهبي",
+      "أسود"
+    ]
+  },
+  {
+    "titleAr": "طقم أساور فضة",
+    "titleEn": "Silver Bracelet Set",
+    "category": "accessories",
+    "price": 549,
+    "oldPrice": 700,
+    "stock": 64,
+    "image": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600&q=80",
+    "descriptionAr": "طقم أساور بتصاميم متنوعة بطلاء فضي مقاوم للتغيّر.",
+    "sizes": [
+      "Free Size"
+    ],
+    "colors": [
+      "ذهبي",
+      "فضي",
+      "أسود"
+    ]
+  },
+  {
+    "titleAr": "ساعة ذكية رياضية",
+    "titleEn": "Sport Smart Watch",
+    "category": "accessories",
+    "price": 1499,
+    "oldPrice": 1890,
+    "stock": 100,
+    "image": "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=600&q=80",
+    "descriptionAr": "ساعة ذكية لتتبع النشاط ونبض القلب والإشعارات، بطارية تدوم أياماً.",
+    "sizes": [
+      "Free Size"
+    ],
+    "colors": [
+      "أسود",
+      "فضي",
+      "ذهبي"
+    ]
+  },
+  {
+    "titleAr": "حذاء رياضي أبيض كلاسيك",
+    "titleEn": "Classic White Sneakers",
+    "category": "shoes",
+    "price": 999,
+    "oldPrice": 1290,
+    "stock": 63,
+    "image": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80",
+    "descriptionAr": "سنيكرز أبيض كلاسيك بنعل مرن مريح يلبس مع أي إطلالة.",
+    "sizes": [
+      "42",
+      "40",
+      "45",
+      "41",
+      "39"
+    ],
+    "colors": [
+      "كحلي",
+      "رمادي",
+      "أسود"
+    ]
+  },
+  {
+    "titleAr": "حذاء جري خفيف",
+    "titleEn": "Lightweight Running Shoes",
+    "category": "shoes",
+    "price": 1199,
+    "oldPrice": 1490,
+    "stock": 33,
+    "image": "https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=600&q=80",
+    "descriptionAr": "حذاء جري خفيف الوزن بنعل ماص للصدمات وتهوية ممتازة.",
+    "sizes": [
+      "44",
+      "40",
+      "45",
+      "43",
+      "39"
+    ],
+    "colors": [
+      "أسود",
+      "كحلي",
+      "بني",
+      "أبيض"
+    ]
+  },
+  {
+    "titleAr": "حذاء رسمي جلد",
+    "titleEn": "Leather Formal Shoes",
+    "category": "shoes",
+    "price": 1399,
+    "oldPrice": 1790,
+    "stock": 133,
+    "image": "https://images.unsplash.com/photo-1491553895911-0055eca6402d?w=600&q=80",
+    "descriptionAr": "حذاء رسمي من الجلد الطبيعي بتشطيب لامع للمناسبات والعمل.",
+    "sizes": [
+      "44",
+      "41",
+      "40",
+      "43",
+      "39"
+    ],
+    "colors": [
+      "أبيض",
+      "رمادي",
+      "بني",
+      "كحلي"
+    ]
+  },
+  {
+    "titleAr": "صندل جلد صيفي",
+    "titleEn": "Leather Summer Sandals",
+    "category": "shoes",
+    "price": 549,
+    "stock": 61,
+    "image": "https://images.unsplash.com/photo-1549298916-b41d501d3772?w=600&q=80",
+    "descriptionAr": "صندل جلد مريح بنعل طبي مناسب لأيام الصيف.",
+    "sizes": [
+      "45",
+      "40",
+      "39",
+      "41",
+      "43"
+    ],
+    "colors": [
+      "بني",
+      "أسود",
+      "رمادي"
+    ]
+  },
+  {
+    "titleAr": "بوت شبابي جلد",
+    "titleEn": "Casual Leather Boots",
+    "category": "shoes",
+    "price": 1299,
+    "oldPrice": 1650,
+    "stock": 78,
+    "image": "https://images.unsplash.com/photo-1460353581641-37baddab0fa2?w=600&q=80",
+    "descriptionAr": "بوت جلد بنعل مطاطي ثابت يناسب الشتاء والخروجات.",
+    "sizes": [
+      "43",
+      "42",
+      "40",
+      "39",
+      "41"
+    ],
+    "colors": [
+      "بني",
+      "كحلي",
+      "رمادي"
+    ]
+  },
+  {
+    "titleAr": "حذاء كاجوال كانفاس",
+    "titleEn": "Canvas Casual Shoes",
+    "category": "shoes",
+    "price": 649,
+    "oldPrice": 820,
+    "stock": 119,
+    "image": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80",
+    "descriptionAr": "حذاء كانفاس خفيف ومريح بتصميم شبابي بسيط.",
+    "sizes": [
+      "45",
+      "43",
+      "40",
+      "44",
+      "41"
+    ],
+    "colors": [
+      "رمادي",
+      "أبيض",
+      "أسود",
+      "كحلي"
+    ]
+  },
+  {
+    "titleAr": "كوتشي هاي توب",
+    "titleEn": "High-Top Sneakers",
+    "category": "shoes",
+    "price": 1099,
+    "stock": 13,
+    "image": "https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=600&q=80",
+    "descriptionAr": "هاي توب بتصميم ستريت وحماية إضافية للكاحل.",
+    "sizes": [
+      "45",
+      "40",
+      "44",
+      "43",
+      "42"
+    ],
+    "colors": [
+      "رمادي",
+      "أبيض",
+      "بني",
+      "كحلي"
+    ]
+  },
+  {
+    "titleAr": "حذاء لوفر جلد",
+    "titleEn": "Leather Loafers",
+    "category": "shoes",
+    "price": 1199,
+    "oldPrice": 1490,
+    "stock": 135,
+    "image": "https://images.unsplash.com/photo-1491553895911-0055eca6402d?w=600&q=80",
+    "descriptionAr": "لوفر جلد بدون رباط بتصميم أنيق وسهل اللبس.",
+    "sizes": [
+      "45",
+      "39",
+      "43",
+      "44",
+      "42"
+    ],
+    "colors": [
+      "أسود",
+      "بني",
+      "أبيض"
+    ]
+  },
+  {
+    "titleAr": "شبشب طبي مريح",
+    "titleEn": "Comfort Medical Slides",
+    "category": "shoes",
+    "price": 299,
+    "oldPrice": 390,
+    "stock": 127,
+    "image": "https://images.unsplash.com/photo-1549298916-b41d501d3772?w=600&q=80",
+    "descriptionAr": "شبشب بنعل طبي مريح للمشي الطويل والاستخدام المنزلي.",
+    "sizes": [
+      "43",
+      "39",
+      "44",
+      "42",
+      "40"
+    ],
+    "colors": [
+      "رمادي",
+      "أسود"
+    ]
+  },
+  {
+    "titleAr": "حذاء تدريب رياضي",
+    "titleEn": "Training Shoes",
+    "category": "shoes",
+    "price": 1049,
+    "oldPrice": 1320,
+    "stock": 82,
+    "image": "https://images.unsplash.com/photo-1460353581641-37baddab0fa2?w=600&q=80",
+    "descriptionAr": "حذاء تدريب ثابت بنعل مسطح مناسب للجيم والحديد.",
+    "sizes": [
+      "42",
+      "43",
+      "44",
+      "45",
+      "41"
+    ],
+    "colors": [
+      "أسود",
+      "بني",
+      "كحلي",
+      "أبيض"
+    ]
+  }
+]

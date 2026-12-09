@@ -1,11 +1,16 @@
 import 'user_model.dart';
 
 class AuthData {
-  const AuthData({required this.token, required this.user});
+  const AuthData({
+    required this.token,
+    this.refreshToken = '',
+    required this.user,
+  });
 
   factory AuthData.fromJson(Map<String, dynamic> json) {
     return AuthData(
-      token: (json['token'] as String?) ?? '',
+      token: ((json['token'] ?? json['accessToken']) as String?) ?? '',
+      refreshToken: (json['refreshToken'] as String?) ?? '',
       user: UserModel.fromJson(
         (json['user'] as Map<String, dynamic>?) ?? const <String, dynamic>{},
       ),
@@ -13,6 +18,7 @@ class AuthData {
   }
 
   final String token;
+  final String refreshToken;
   final UserModel user;
 }
 

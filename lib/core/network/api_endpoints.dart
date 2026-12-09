@@ -14,6 +14,7 @@ class ApiEndpoints {
   static const String me = '/auth/me';
   static const String profile = '/auth/profile';
   static const String deviceToken = '/auth/device-token';
+  static const String refreshToken = '/auth/refresh-token';
   static const String logout = '/auth/logout';
 
   static const String products = '/products';

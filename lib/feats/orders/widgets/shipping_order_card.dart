@@ -32,6 +32,13 @@ class ShippingOrderCard extends StatelessWidget {
     };
   }
 
+  Color _ribbonForeground(AppPalette palette) {
+    return switch (order.status) {
+      'out_for_delivery' || 'delivered' || 'returned' => Colors.white,
+      _ => palette.onBrand,
+    };
+  }
+
   String _ribbonText(AppStrings strings) {
     return switch (order.status) {
       'out_for_delivery' => strings.isArabic ? 'في الطريق' : 'TRANSIT',
@@ -107,11 +114,6 @@ class ShippingOrderCard extends StatelessWidget {
             ),
             child: Stack(
               children: [
-                PositionedDirectional(
-                  end: -6.w,
-                  bottom: -6.h,
-                  child: const _ParcelCornerGraphic(),
-                ),
                 Padding(
                   padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 14.h),
                   child: Column(
@@ -190,7 +192,6 @@ class ShippingOrderCard extends StatelessWidget {
                               sub: strings.priceLabel(order.totalAmount),
                             ),
                           ),
-                          SizedBox(width: 44.w),
                         ],
                       ),
                       Row(
@@ -277,7 +278,7 @@ class ShippingOrderCard extends StatelessWidget {
                       child: Text(
                         _ribbonText(strings),
                         style: TextStyle(
-                          color: Colors.white,
+                          color: _ribbonForeground(palette),
                           fontSize: 9.5.sp,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.7,
@@ -340,45 +341,6 @@ class _EndpointBlock extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _ParcelCornerGraphic extends StatelessWidget {
-  const _ParcelCornerGraphic();
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.colors;
-    return SizedBox(
-      width: 68.r,
-      height: 58.r,
-      child: Opacity(
-        opacity: 0.18,
-        child: Stack(
-          alignment: Alignment.bottomRight,
-          children: [
-            Positioned(
-              right: 22.r,
-              bottom: 6.r,
-              child: Icon(
-                Icons.inventory_2_rounded,
-                size: 36.r,
-                color: palette.accent,
-              ),
-            ),
-            Positioned(
-              right: 2.r,
-              bottom: 0,
-              child: Icon(
-                Icons.inventory_2_rounded,
-                size: 46.r,
-                color: palette.brand,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

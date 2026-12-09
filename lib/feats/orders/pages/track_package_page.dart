@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -27,6 +29,7 @@ import '../data/logic/track_package_state.dart';
 import '../data/models/order_model.dart';
 import '../data/repo/orders_repo.dart';
 import '../widgets/order_progress_track.dart';
+import '../widgets/parcel_searching_overlay.dart';
 import 'order_delivered_success_page.dart';
 
 /// Uber-style "Track Package" live screen for customers backed by
@@ -62,9 +65,20 @@ class _TrackPackageView extends StatefulWidget {
 class _TrackPackageViewState extends State<_TrackPackageView> {
   final MapController _map = MapController();
   bool _mapReady = false;
+  bool _introScanning = true;
+  Timer? _introTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _introTimer = Timer(const Duration(milliseconds: 2800), () {
+      if (mounted) setState(() => _introScanning = false);
+    });
+  }
 
   @override
   void dispose() {
+    _introTimer?.cancel();
     _map.dispose();
     super.dispose();
   }
@@ -294,6 +308,25 @@ class _TrackPackageViewState extends State<_TrackPackageView> {
                     ),
                   );
                 },
+              ),
+              Positioned.fill(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 420),
+                  switchInCurve: Curves.easeOut,
+                  switchOutCurve: Curves.easeOut,
+                  child: _introScanning
+                      ? Stack(
+                          key: const ValueKey<String>('intro-scanning'),
+                          children: [
+                            ParcelSearchingOverlay(
+                              orderNumber: order.orderNumber,
+                            ),
+                          ],
+                        )
+                      : const SizedBox.shrink(
+                          key: ValueKey<String>('intro-done'),
+                        ),
+                ),
               ),
             ],
           ),

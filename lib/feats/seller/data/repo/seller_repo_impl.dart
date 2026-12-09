@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+
 import '../../../../core/network/api_caller.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/api_result.dart';
@@ -69,6 +70,8 @@ class SellerRepoImpl implements SellerRepo {
     required int stock,
     required String imageUrl,
     required String descriptionAr,
+    List<String> sizes = const [],
+    List<String> colors = const [],
   }) {
     return _caller.call(() async {
       final res = await _dio.post<dynamic>(
@@ -83,6 +86,8 @@ class SellerRepoImpl implements SellerRepo {
           'image': imageUrl.trim(),
           if (descriptionAr.trim().isNotEmpty)
             'descriptionAr': descriptionAr.trim(),
+          if (sizes.isNotEmpty) 'sizes': sizes,
+          if (colors.isNotEmpty) 'colors': colors,
         },
       );
       final root = res.data is Map<String, dynamic>
