@@ -1,0 +1,90 @@
+diff --git a/arab-aura-backend/src/controllers/sellerController.ts b/arab-aura-backend/src/controllers/sellerController.ts
+index d72219f..756ea42 100644
+--- a/arab-aura-backend/src/controllers/sellerController.ts
++++ b/arab-aura-backend/src/controllers/sellerController.ts
+@@ -14,7 +14,7 @@ export const getDashboardMetrics = async (
+     if (!req.user) return sendError(res, "غير مصرح", 401);
+ 
+     // التحقق من براند التاجر
+-    const brand = await Brand.findOne({ seller: req.user.id });
++    const brands = await Brand.find({ seller: req.user.id });
+     
+     // إذا كان المستخدم حساب تجريبي مخصص للتاجر أو مرتبط بتاون تيم
+     const isDemoSeller =
+@@ -22,7 +22,12 @@ export const getDashboardMetrics = async (
+       req.user.email === "seller@townteam.com" ||
+       req.user.username === "seller";
+ 
+-    const brandName = brand ? brand.name : isDemoSeller ? "Town Team" : null;
++    const ownBrandNames = brands.length
++      ? brands.map((b) => b.name)
++      : isDemoSeller
++        ? ["Town Team"]
++        : [];
++    const brandName = ownBrandNames.length ? ownBrandNames.join(" / ") : null;
+ 
+     if (!brandName) {
+       // مستخدم تاجر جديد تماماً لم ينشئ براند أو متجر بعد
+@@ -58,14 +63,14 @@ export const getDashboardMetrics = async (
+     }
+ 
+     // جلب طلبات البراند الفعلية من قاعدة البيانات
+-    const orders = await Order.find({ "items.brandName": brandName });
++    const orders = await Order.find({ "items.brandName": { $in: ownBrandNames } });
+ 
+     let grossSales = 0;
+     let unitsSold = 0;
+ 
+     for (const o of orders) {
+       for (const item of o.items) {
+-        if (item.brandName === brandName) {
++        if (ownBrandNames.includes(item.brandName)) {
+           grossSales += item.unitPrice * item.quantity;
+           unitsSold += item.quantity;
+         }
+@@ -87,7 +92,7 @@ export const getDashboardMetrics = async (
+     let deliveredGross = 0;
+     for (const o of deliveredOrders) {
+       for (const item of o.items) {
+-        if (item.brandName === brandName) {
++        if (ownBrandNames.includes(item.brandName)) {
+           deliveredGross += item.unitPrice * item.quantity;
+         }
+       }
+@@ -113,7 +118,7 @@ export const getDashboardMetrics = async (
+         if (orderDate === dateStr) {
+           dayOrders++;
+           for (const item of o.items) {
+-            if (item.brandName === brandName) {
++            if (ownBrandNames.includes(item.brandName)) {
+               daySales += item.unitPrice * item.quantity;
+             }
+           }
+@@ -177,19 +182,24 @@ export const getSellerOrders = async (
+       return sendSuccess(res, "جميع طلبات المتاجر (صلاحية الأدمن)", allOrders);
+     }
+ 
+-    const brand = await Brand.findOne({ seller: req.user.id });
++    const brands = await Brand.find({ seller: req.user.id });
+     const isDemoSeller =
+       req.user.email === "seller@aura.com" ||
+       req.user.email === "seller@townteam.com" ||
+       req.user.username === "seller";
+ 
+-    const brandName = brand ? brand.name : isDemoSeller ? "Town Team" : null;
++    const ownBrandNames = brands.length
++      ? brands.map((b) => b.name)
++      : isDemoSeller
++        ? ["Town Team"]
++        : [];
++    const brandName = ownBrandNames.length ? ownBrandNames.join(" / ") : null;
+ 
+     if (!brandName) {
+       return sendSuccess(res, "لا توجد طلبات مسجلة لمتجرك حتى الآن", []);
+     }
+ 
+-    const sellerOrders = await Order.find({ "items.brandName": brandName })
++    const sellerOrders = await Order.find({ "items.brandName": { $in: ownBrandNames } })
+       .populate("hub", "name nameAr code address city")
+       .populate("driver", "name phone")
+       .sort({ createdAt: -1 });

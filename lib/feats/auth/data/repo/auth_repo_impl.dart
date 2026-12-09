@@ -268,6 +268,7 @@ class AuthRepoImpl implements AuthRepo {
 
   @override
   Future<UserModel?> refreshSavedUser() async {
+    if (!await _storage.hasValidSession()) return null;
     final result = await getProfile();
     final user = result.fold<UserModel?>((_) => null, (user) => user);
     if (user == null) return null;
@@ -287,7 +288,16 @@ class AuthRepoImpl implements AuthRepo {
   }
 
   @override
-  Future<void> logout() => _storage.clearSession();
+  Future<void> logout() async {
+    try {
+      if (await _storage.hasValidSession()) {
+        await _dio
+            .post<dynamic>(ApiEndpoints.logout)
+            .timeout(const Duration(seconds: 4));
+      }
+    } catch (_) {}
+    await _storage.clearSession();
+  }
 
   Future<ApiResult<UserModel>> _handleAuth(
     ApiResult<AuthResponse> result,
